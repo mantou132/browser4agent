@@ -55,9 +55,11 @@ on `No target with given id found`, get a fresh id via `list_tabs`.
 
 ## Building page tools
 
-When the user asks to build a page tool or toolset, follow the format and guidelines in
+When building a page tool or toolset (either on request or when turning reusable `execute_script`
+logic into a tool), follow the format and guidelines in
 https://github.com/mantou132/browser4agent-toolsets. Get each function body working on the target
-page with `execute_script` first, then package it as a toolset file.
+page with `execute_script` first, then package it as a toolset file; for public sites, you can also
+help submit a PR to that repository so others can subscribe through the extension marketplace.
 
 ## Failure modes
 
