@@ -112,7 +112,7 @@ cargo run -- --setup skills
 Browser for AI Agent 仅为提供核心能力（MCP 浏览器自动化）而处理浏览器数据。根据用户请求，扩展可能访问标签页元数据、页面内容、Cookie、localStorage、页面错误、截图和工具集配置。数据只发送给本地的 Native Messaging Host 和用户配置的 MCP 客户端 / AI Agent。我们不会出售用户数据、不会用于广告或其他无关用途。请只连接你信任的 AI Agent，只安装你信任的工具集。
 
 - **没有任何统计或遥测。**
-- Native Host 不发起任何网络请求。它的本地日志（应用数据目录下的 `logs/browser4agent.log`）只记录连接事件，从不记录页面数据。
+- Native Host 不发起任何网络请求。它的本地日志（应用数据目录下的 `logs/browser4agent.YYYY-MM-DD.log`，按天滚动，保留最近 7 天）只记录连接事件，从不记录页面数据。
 - 扩展只会访问工具集市场（浏览、订阅、点赞、发布工具集）和你订阅的工具集 URL，且不携带 Cookie。访问市场时会附带一个安装时本地生成的匿名随机 ID，用于点赞和校验谁可以更新已发布的工具集；市场只保存它的 SHA-256 哈希，并且只针对你发布过的工具集。
 
 [webmcp]: https://webmachinelearning.github.io/webmcp/

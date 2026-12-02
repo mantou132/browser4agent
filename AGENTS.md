@@ -60,7 +60,7 @@
 - `src/page_store.rs`：`read_tab` / `read_active_tab` 的 content 超过 20,000 字符时写入 `pages/`，结果里去掉 content，只返回 `contentFile` 路径和 `contentLength`（`inline_content: true` 可强制内联）；每次写入时删除 24 小时前的文件并最多保留 50 个
 - `src/native_messaging.rs`：Native Messaging 基础消息读写
 - `src/peer.rs`：与扩展的双工消息协议（`{ id, method, params }` 请求、`{ id, result | error }` 响应、`{ id, event }` 流事件、无 id 通知），两端对称的 `call` / `handle` / `notify` API
-- `src/logger.rs`：写入应用数据目录 `logs/browser4agent.log` 的 Native Host 日志
+- `src/logger.rs`：基于 `tracing` + `tracing-appender` 按天滚动写入 `logs/browser4agent.YYYY-MM-DD.log`（保留最近 7 天，默认 `info`，支持 `RUST_LOG`）的 Native Host 日志
 - `src/cli.rs`：命令行单次工具调用入口
 - `src/skill.md`：Skill 模板内容，内容应该和 MCP server 的描述语义上同步
 

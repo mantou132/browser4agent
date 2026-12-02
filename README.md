@@ -138,7 +138,7 @@ Load `extension/dist/<browser>` via *Load unpacked* (see the manual install note
 Browser for AI Agent processes browser data only to provide its core features — MCP browser automation. Depending on the user's request, the extension may access tab metadata, page content, cookies, localStorage, page errors, screenshots, and toolset configuration. Data is sent only to the local Native Messaging Host and the user-configured MCP client / AI agent. We do not sell user data, use it for advertising, or use it for unrelated purposes. Only connect AI agents you trust, and only install toolsets you trust.
 
 - **No analytics or telemetry.**
-- The Native Host makes no network requests. Its local log (`logs/browser4agent.log` in the app data directory) records only connection events, never page data.
+- The Native Host makes no network requests. Its local logs (`logs/browser4agent.YYYY-MM-DD.log` in the app data directory, rotated daily, keeping the last 7 days) record only connection events, never page data.
 - The extension contacts only the toolset market (listing, subscribing, liking and publishing toolsets) and the URLs of toolsets you subscribe to, without cookies. Market requests carry an anonymous random ID generated on install, used for likes and to verify who may update a published toolset; the market stores only its SHA-256 hash, and only for toolsets you publish.
 
 [webmcp]: https://webmachinelearning.github.io/webmcp/

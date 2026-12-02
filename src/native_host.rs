@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use rmcp::transport::streamable_http_server::{
     StreamableHttpService, session::local::LocalSessionManager,
 };
@@ -20,20 +20,22 @@ async fn native_message_loop(peer: Peer) {
         "connected",
         serde_json::json!({ "version": env!("CARGO_PKG_VERSION") }),
     );
-    logger::info("Connected to browser extension");
+    tracing::info!("Connected to browser extension");
 
     loop {
         if let Some(msg) = read_native_message() {
-            logger::log(&format!("Received from extension: {:?}", msg));
+            tracing::debug!("Received from extension: {msg:?}");
             peer.dispatch(msg).await;
         } else {
-            logger::info("Stdin closed, browser disconnected");
+            tracing::info!("Stdin closed, browser disconnected");
             break;
         }
     }
 }
 
 pub async fn run() -> Result<()> {
+    logger::init().context("cannot initialize logging")?;
+
     let peer = Peer::default();
 
     let caps: SharedCapabilities = Arc::default();
@@ -64,16 +66,13 @@ pub async fn run() -> Result<()> {
             let listener = match tokio::net::TcpListener::bind(BIND_ADDRESS).await {
                 Ok(l) => l,
                 Err(e) => {
-                    logger::info(&format!("Failed to bind {BIND_ADDRESS}: {e}, exiting"));
+                    tracing::error!("Failed to bind {BIND_ADDRESS}: {e}, exiting");
                     std::process::exit(1);
                 }
             };
-            logger::info(&format!(
-                "MCP server listening on http://{}{}",
-                BIND_ADDRESS, MCP_PATH
-            ));
+            tracing::info!("MCP server listening on http://{BIND_ADDRESS}{MCP_PATH}");
             if let Err(e) = axum::serve(listener, router).await {
-                logger::info(&format!("MCP server error: {e}"));
+                tracing::error!("MCP server error: {e}");
             }
         });
     });

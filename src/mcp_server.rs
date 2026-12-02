@@ -11,7 +11,7 @@ use rmcp::{
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::{logger, page_store, peer::Peer};
+use crate::{page_store, peer::Peer};
 
 /// Tools that only work on a Chromium engine (they need `chrome.debugger`);
 /// hidden from tools/list unless the extension reports `debuggerAvailable`.
@@ -482,7 +482,7 @@ impl BrowserMcpServer {
         match self.request_extension(method, params).await {
             Ok(mut resp) => {
                 if let Err(e) = page_store::offload_content(&mut resp, inline) {
-                    logger::info(&format!("Failed to save page content: {e}"));
+                    tracing::warn!("Failed to save page content: {e}");
                 }
                 Ok(json_result(&resp))
             }
