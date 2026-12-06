@@ -428,7 +428,7 @@
   "allReleases": {
     "message": "查看所有平台和版本"
   },
-  "installWithScoop": {
-    "message": "通过 Scoop 安装"
+  "installWithWinget": {
+    "message": "通过 WinGet 安装"
   }
 }

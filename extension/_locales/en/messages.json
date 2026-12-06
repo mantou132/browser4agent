@@ -428,7 +428,7 @@
   "allReleases": {
     "message": "All platforms & versions"
   },
-  "installWithScoop": {
-    "message": "Install with Scoop"
+  "installWithWinget": {
+    "message": "Install with WinGet"
   }
 }

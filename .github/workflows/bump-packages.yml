@@ -111,3 +111,15 @@ jobs:
           git add bucket/browser4agent.json
           git diff --staged --quiet || git commit -m "browser4agent ${{ steps.vars.outputs.version }}"
           git push
+
+  winget:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: vedantmgoyal9/winget-releaser@v2
+        with:
+          identifier: Mantou.Browser4Agent
+          release-tag: ${{ inputs.tag }}
+          installers-regex: '^browser4agent-x86_64-pc-windows-msvc\.zip$'
+          token: ${{ secrets.WINGET_TOKEN }}

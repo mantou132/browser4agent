@@ -35,7 +35,13 @@ macOS（Apple Silicon 和 Intel）和 Linux 推荐用 Homebrew 安装 Native Hos
 brew install mantou132/tap/browser4agent && browser4agent
 ```
 
-Windows 用 Scoop：
+Windows 推荐用 WinGet：
+
+```powershell
+winget install --id Mantou.Browser4Agent --exact; browser4agent
+```
+
+也可以用 Scoop：
 
 ```powershell
 scoop bucket add mantou132 https://github.com/mantou132/scoop-bucket; scoop install browser4agent; browser4agent

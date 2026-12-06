@@ -70,7 +70,14 @@ brew install mantou132/tap/browser4agent
 browser4agent
 ```
 
-**Windows (Scoop):**
+**Windows (WinGet):**
+
+```powershell
+winget install --id Mantou.Browser4Agent --exact
+browser4agent
+```
+
+Or with Scoop:
 
 ```powershell
 scoop bucket add mantou132 https://github.com/mantou132/scoop-bucket
