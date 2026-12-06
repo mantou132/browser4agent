@@ -7,6 +7,10 @@
     "64bit": {
       "url": "https://github.com/__REPO__/releases/download/__TAG__/browser4agent-x86_64-pc-windows-msvc.zip",
       "hash": "__WIN_X86__"
+    },
+    "arm64": {
+      "url": "https://github.com/__REPO__/releases/download/__TAG__/browser4agent-aarch64-pc-windows-msvc.zip",
+      "hash": "__WIN_ARM64__"
     }
   },
   "bin": "browser4agent.exe",
@@ -16,6 +20,9 @@
     "architecture": {
       "64bit": {
         "url": "https://github.com/__REPO__/releases/download/v$version/browser4agent-x86_64-pc-windows-msvc.zip"
+      },
+      "arm64": {
+        "url": "https://github.com/__REPO__/releases/download/v$version/browser4agent-aarch64-pc-windows-msvc.zip"
       }
     }
   }

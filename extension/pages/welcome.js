@@ -42,7 +42,10 @@ class AgentWelcomePageElement extends GemElement {
       platformKey: 'win',
       description: t('installWithWinget'),
       command: ['winget install --id Mantou.Browser4Agent --exact', 'browser4agent'].join('\n'),
-      downloads: [{ label: 'x86_64', url: `${DOWNLOAD_URL}/browser4agent-x86_64-pc-windows-msvc.zip` }],
+      downloads: [
+        { label: 'x86_64', url: `${DOWNLOAD_URL}/browser4agent-x86_64-pc-windows-msvc.zip` },
+        { label: 'ARM64', url: `${DOWNLOAD_URL}/browser4agent-aarch64-pc-windows-msvc.zip` },
+      ],
     },
     {
       name: 'Linux',
@@ -50,7 +53,10 @@ class AgentWelcomePageElement extends GemElement {
       platformKey: 'linux',
       description: t('installWithHomebrew'),
       command: ['brew install mantou132/tap/browser4agent', 'browser4agent'].join('\n'),
-      downloads: [{ label: 'x86_64', url: `${DOWNLOAD_URL}/browser4agent-x86_64-unknown-linux-gnu.tar.gz` }],
+      downloads: [
+        { label: 'x86_64', url: `${DOWNLOAD_URL}/browser4agent-x86_64-unknown-linux-gnu.tar.gz` },
+        { label: 'ARM64', url: `${DOWNLOAD_URL}/browser4agent-aarch64-unknown-linux-gnu.tar.gz` },
+      ],
     },
   ];
 
