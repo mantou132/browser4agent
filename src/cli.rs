@@ -36,7 +36,9 @@ use crate::{
                   stopped.\n\nPass --help with --tool to print that tool's input schema.\n\nExamples:\n  \
                   browser4agent --tool list_tabs\n  browser4agent --tool read_tab --input \
                   '{\"tab_id\": 123}'\n  echo '{\"tab_id\":123}' | browser4agent --tool read_tab \
-                  --stdin\n  browser4agent --tool read_tab --help\n  browser4agent --setup skills",
+                  --stdin\n  browser4agent --tool read_tab --help\n  \
+                  browser4agent --install-toolset ./toolset.ts\n  \
+                  browser4agent --setup skills",
     disable_help_flag = true
 )]
 pub(crate) struct CliArgs {

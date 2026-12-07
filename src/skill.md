@@ -57,9 +57,17 @@ on `No target with given id found`, get a fresh id via `list_tabs`.
 
 When building a page tool or toolset (either on request or when turning reusable `execute_script`
 logic into a tool), follow the format and guidelines in
-https://github.com/mantou132/browser4agent-toolsets. Get each function body working on the target
-page with `execute_script` first, then package it as a toolset file; for public sites, you can also
-help submit a PR to that repository so others can subscribe through the extension marketplace.
+https://github.com/mantou132/browser4agent-toolsets:
+
+1. Get each function body working on the target page with `execute_script` first.
+2. Package it as a `.json`, `.js`, or `.ts` toolset file and install/update it locally with:
+   `{{BIN}} --install-toolset <path>` (stays private in the browser extension; re-run the same
+   command after edits to update in place).
+3. Verify immediately on the target tab by calling `read_tab` (or `read_active_tab`) with
+   `tools_only: true` to confirm the discovered `toolsetId` and `inputSchema`, then run it via
+   `execute_tab_tool`.
+4. For public sites, you can also help submit a PR to `mantou132/browser4agent-toolsets` so others
+   can subscribe through the extension marketplace.
 
 ## Failure modes
 
