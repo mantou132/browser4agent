@@ -4,6 +4,13 @@ const AUDIT_SESSION_KEY = 'audit.recentCalls.v1';
 const MAX_AUDIT_ENTRIES = 50;
 
 let memoryAuditLog = [];
+let auditWriteQueue = Promise.resolve();
+
+function enqueueAuditWrite(task) {
+  const next = auditWriteQueue.then(task, task);
+  auditWriteQueue = next.catch(() => {});
+  return next;
+}
 
 export function normalizeDomainRules(text) {
   return String(text || '')
@@ -78,7 +85,7 @@ export async function getRecentToolCalls() {
   return memoryAuditLog;
 }
 
-export async function recordToolCall({ tool, target = '', ok, error = '' }) {
+export function recordToolCall({ tool, target = '', ok, error = '' }) {
   const entry = {
     time: Date.now(),
     tool,
@@ -86,19 +93,23 @@ export async function recordToolCall({ tool, target = '', ok, error = '' }) {
     ok: Boolean(ok),
     ...(error ? { error: String(error).slice(0, 200) } : {}),
   };
-  const current = await getRecentToolCalls();
-  const next = [entry, ...current].slice(0, MAX_AUDIT_ENTRIES);
-  memoryAuditLog = next;
-  try {
-    await chrome.storage.session?.set({ [AUDIT_SESSION_KEY]: next });
-  } catch {
-    // Best-effort session persistence.
-  }
+  return enqueueAuditWrite(async () => {
+    const current = await getRecentToolCalls();
+    const next = [entry, ...current].slice(0, MAX_AUDIT_ENTRIES);
+    memoryAuditLog = next;
+    try {
+      await chrome.storage.session?.set({ [AUDIT_SESSION_KEY]: next });
+    } catch {
+      // Best-effort session persistence.
+    }
+  });
 }
 
-export async function clearRecentToolCalls() {
-  memoryAuditLog = [];
-  try {
-    await chrome.storage.session?.remove(AUDIT_SESSION_KEY);
-  } catch {}
+export function clearRecentToolCalls() {
+  return enqueueAuditWrite(async () => {
+    memoryAuditLog = [];
+    try {
+      await chrome.storage.session?.remove(AUDIT_SESSION_KEY);
+    } catch {}
+  });
 }
