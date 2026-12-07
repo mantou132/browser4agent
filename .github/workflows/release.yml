@@ -44,6 +44,9 @@ jobs:
           key: ${{ matrix.target }}
 
       - name: Build
+        env:
+          # Keep Windows releases runnable without a separately installed VC++ runtime.
+          RUSTFLAGS: ${{ contains(matrix.target, 'windows-msvc') && '-C target-feature=+crt-static' || '' }}
         run: cargo build --release --target ${{ matrix.target }}
 
       - name: Package archive (tar.gz)
