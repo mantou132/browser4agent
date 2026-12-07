@@ -195,7 +195,7 @@ class AgentMarketPageElement extends GemElement {
             ></dy-input>
           </header>
           <dy-loading v-if=${loading} class="flex justify-center py-20"></dy-loading>
-          <dy-empty v-else-if=${!filtered.length} class="py-20" text=${this.#state.searchQuery ? t('noSearchResults') : t('emptyToolsets')}></dy-empty>
+          <dy-empty v-else-if=${!filtered.length} class="w-full py-20" text=${this.#state.searchQuery ? t('noSearchResults') : t('emptyToolsets')}></dy-empty>
           <div v-else class="grid gap-5 sm:grid-cols-2">
             ${filtered.map(
               (toolset) => html`

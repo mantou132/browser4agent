@@ -195,7 +195,7 @@ class AgentOptionsPageElement extends GemElement {
                       (t) => t.id,
                       (t) => html`<options-toolset-card .toolset=${t}></options-toolset-card>`,
                     )
-                  : html`<dy-empty class="py-12" text=${t('emptySubscribedToolsets')}></dy-empty>`
+                  : html`<dy-empty class="w-full py-12" text=${t('emptySubscribedToolsets')}></dy-empty>`
               }
             </div>
           </dy-drop-area>
@@ -282,7 +282,7 @@ class AgentOptionsPageElement extends GemElement {
                       </div>
                     `,
                   )
-                : html`<dy-empty class="py-10" text=${t('emptyRecentCalls')}></dy-empty>`
+                : html`<dy-empty class="w-full py-12" text=${t('emptyRecentCalls')}></dy-empty>`
             }
           </div>
         </section>

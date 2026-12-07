@@ -27,7 +27,16 @@ enum LaunchMode {
 }
 
 fn looks_like_browser_launch(args: &[OsString]) -> bool {
-    args.iter().skip(1).any(|arg| {
+    let rest = &args[1..];
+    // CLI invocations always carry a flag (e.g. --tool, --install-toolset foo.json);
+    // browsers only pass extension URLs or Firefox's manifest path + extension id.
+    if rest
+        .iter()
+        .any(|arg| arg.to_str().is_some_and(|s| s.starts_with('-')))
+    {
+        return false;
+    }
+    rest.iter().any(|arg| {
         arg.to_str().is_some_and(|s| {
             s.starts_with("chrome-extension://")
                 || s.starts_with("moz-extension://")
@@ -129,4 +138,31 @@ async fn main() -> Result<()> {
         LaunchMode::Setup(choice) => run_setup(choice)?,
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn os_args(items: &[&str]) -> Vec<OsString> {
+        items.iter().map(OsString::from).collect()
+    }
+
+    #[test]
+    fn browser_launch_detection_ignores_cli_flags_with_json_paths() {
+        assert!(!looks_like_browser_launch(&os_args(&[
+            "browser4agent",
+            "--install-toolset",
+            "/tmp/hello-world.json",
+        ])));
+        assert!(looks_like_browser_launch(&os_args(&[
+            "browser4agent",
+            "chrome-extension://abc/",
+        ])));
+        assert!(looks_like_browser_launch(&os_args(&[
+            "browser4agent",
+            "/etc/mozilla/native-messaging-hosts/browser4agent.json",
+            "browser4agent@xianqiao.wang",
+        ])));
+    }
 }
