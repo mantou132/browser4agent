@@ -23,7 +23,7 @@
   3. `src/skill_setup.rs` 为检测到的 agent 安装 SKILL
   4. `src/main.rs` 在安装 Native Messaging Host 后让用户选择安装 MCP 或 Skills；带 `--setup` 时跳过选择（参数在 `src/cli.rs` 解析）
 5. MCP 模式：
-  1. `src/native_host.rs` 负责本地消息循环和 MCP HTTP 服务；连接后发送的 `connected` 通知携带 host 版本（`CARGO_PKG_VERSION`），`extension/background.js` 的 `updateHostCompat` 用它和 `MIN_HOST_VERSION` 做兼容性检查，不兼容时在 action 图标上加警告徽标；扩展收到 `connected` 后回发 `capabilities` 通知（浏览器内核、debugger 可用性）
+  1. `src/native_host.rs` 负责本地消息循环和 MCP HTTP 服务，支持 Active / Standby 双状态：首个绑定 `127.0.0.1:39271` 的实例为 Active，其余实例以 Standby 常驻并通过 `POST /yield`（拒绝带 `Origin` 头）+ `takeover` RPC 显式接管，原 Active 退出后 Standby 约 5 秒内自动接管；连接后发送的 `connected` 通知携带 `version`（`CARGO_PKG_VERSION`）与 `active`，状态变更时推送 `status` 通知。`extension/background.js` 的 `syncHostAction` 据此检查 `MIN_HOST_VERSION` 兼容性（不兼容显示 `!` 徽标）并以彩色/灰阶图标区分激活与待机/未连接；扩展收到 `connected` 后回发 `capabilities` 通知（浏览器内核、debugger 可用性）
   2. `src/mcp_server.rs` MCP 服务端；按上报能力过滤工具列表（`CHROMIUM_ONLY_TOOLS`，能力未上报视为不可用）
 6. CLI 模式：
   1. `src/cli.rs` 解析 `--tool` / `--input`（或 stdin JSON）

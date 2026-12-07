@@ -2,6 +2,15 @@
   "actionTitle": {
     "message": "AI Agent 工具"
   },
+  "actionTitleActive": {
+    "message": "AI Agent 工具（已激活）"
+  },
+  "actionTitleStandby": {
+    "message": "AI Agent 工具（待机中，点击接管）"
+  },
+  "actionTitleDisconnected": {
+    "message": "AI Agent 工具（未连接到本地服务）"
+  },
   "addTool": {
     "message": "添加工具"
   },
@@ -430,5 +439,32 @@
   },
   "installWithWinget": {
     "message": "通过 WinGet 安装"
+  },
+  "hostStatusActive": {
+    "message": "已激活"
+  },
+  "hostStatusStandby": {
+    "message": "待机"
+  },
+  "hostStatusDisconnected": {
+    "message": "未连接"
+  },
+  "hostStandbyDesc": {
+    "message": "其他浏览器或配置正在使用 Agent"
+  },
+  "hostDisconnectedDesc": {
+    "message": "未连接到 Native Messaging Host"
+  },
+  "takeOver": {
+    "message": "接管"
+  },
+  "takingOver": {
+    "message": "接管中…"
+  },
+  "takeOverFailed": {
+    "message": "接管失败"
+  },
+  "setupGuide": {
+    "message": "安装引导"
   }
 }

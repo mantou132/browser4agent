@@ -1,43 +1,243 @@
-use std::sync::Arc;
+use std::{
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 use anyhow::{Context, Result};
+use axum::{
+    http::{HeaderMap, StatusCode, header},
+    routing::post,
+};
 use rmcp::transport::streamable_http_server::{
     StreamableHttpService, session::local::LocalSessionManager,
 };
+use serde_json::json;
+use tokio::{
+    io::{AsyncReadExt, AsyncWriteExt},
+    net::{TcpListener, TcpStream},
+    sync::{Mutex, mpsc, oneshot},
+    task::JoinHandle,
+};
 
 use crate::{
-    constant::{BIND_ADDRESS, MCP_PATH},
+    constant::{BIND_ADDRESS, MCP_PATH, YIELD_PATH},
     logger,
     mcp_server::{BrowserMcpServer, Capabilities, SharedCapabilities},
     native_messaging::read_native_message,
     peer::Peer,
 };
 
-/// Run the native messaging loop on the current thread.
-/// Returns when stdin is closed (browser disconnected).
-async fn native_message_loop(peer: Peer) {
-    peer.notify(
-        "connected",
-        serde_json::json!({ "version": env!("CARGO_PKG_VERSION") }),
-    );
-    tracing::info!("Connected to browser extension");
+const YIELD_COOLDOWN: Duration = Duration::from_secs(5);
+const STANDBY_RETRY_INTERVAL: Duration = Duration::from_secs(5);
+const TAKEOVER_POLL_INTERVAL: Duration = Duration::from_millis(50);
+const TAKEOVER_MAX_ATTEMPTS: usize = 40;
 
-    loop {
-        if let Some(msg) = read_native_message() {
-            tracing::debug!("Received from extension: {msg:?}");
-            peer.dispatch(msg).await;
-        } else {
-            tracing::info!("Stdin closed, browser disconnected");
-            break;
+struct ActiveServer {
+    id: u64,
+    shutdown_tx: Option<oneshot::Sender<()>>,
+    task: JoinHandle<()>,
+}
+
+struct HostState {
+    next_id: u64,
+    active: Option<ActiveServer>,
+    cooldown_until: Option<Instant>,
+}
+
+#[derive(Clone)]
+struct HostController {
+    bind_addr: String,
+    peer: Peer,
+    caps: SharedCapabilities,
+    state: Arc<Mutex<HostState>>,
+}
+
+impl HostController {
+    fn new(bind_addr: impl Into<String>, peer: Peer, caps: SharedCapabilities) -> Self {
+        Self {
+            bind_addr: bind_addr.into(),
+            peer,
+            caps,
+            state: Arc::new(Mutex::new(HostState {
+                next_id: 0,
+                active: None,
+                cooldown_until: None,
+            })),
         }
     }
+
+    async fn is_active(&self) -> bool {
+        self.state.lock().await.active.is_some()
+    }
+
+    /// Try to bind `bind_addr` and start serving MCP + `/yield`.
+    /// Returns `true` if active (already or newly activated).
+    async fn try_activate(&self, respect_cooldown: bool, notify_on_change: bool) -> bool {
+        let mut state = self.state.lock().await;
+        if state.active.is_some() {
+            return true;
+        }
+        if respect_cooldown && state.cooldown_until.is_some_and(|until| Instant::now() < until) {
+            return false;
+        }
+
+        let listener = match TcpListener::bind(&self.bind_addr).await {
+            Ok(l) => l,
+            Err(e) => {
+                tracing::debug!("Port {} busy ({e}), staying in standby", self.bind_addr);
+                return false;
+            }
+        };
+
+        state.next_id += 1;
+        let id = state.next_id;
+        state.cooldown_until = None;
+
+        let (shutdown_tx, shutdown_rx) = oneshot::channel();
+        let controller = self.clone();
+        let router = self.build_router();
+        let addr = self.bind_addr.clone();
+
+        let task = tokio::spawn(async move {
+            tracing::info!("MCP server listening on http://{addr}{MCP_PATH}");
+            tokio::select! {
+                res = axum::serve(listener, router) => {
+                    if let Err(e) = res {
+                        tracing::error!("MCP server error: {e}");
+                    }
+                }
+                _ = shutdown_rx => {
+                    tracing::info!("Yielded {addr}, entering standby");
+                }
+            }
+            controller.on_server_stopped(id).await;
+        });
+
+        state.active = Some(ActiveServer {
+            id,
+            shutdown_tx: Some(shutdown_tx),
+            task,
+        });
+        drop(state);
+
+        if notify_on_change {
+            self.peer.notify("status", json!({ "active": true }));
+        }
+        true
+    }
+
+    fn build_router(&self) -> axum::Router {
+        let server = BrowserMcpServer::new(self.peer.clone(), self.caps.clone());
+        let service = StreamableHttpService::new(
+            move || Ok(server.clone()),
+            LocalSessionManager::default().into(),
+            Default::default(),
+        );
+        let controller = self.clone();
+        axum::Router::new()
+            .nest_service(MCP_PATH, service)
+            .route(
+                YIELD_PATH,
+                post(move |headers: HeaderMap| {
+                    let controller = controller.clone();
+                    async move { handle_yield(headers, controller).await }
+                }),
+            )
+    }
+
+    async fn trigger_yield(&self) {
+        let shutdown_tx = {
+            let mut state = self.state.lock().await;
+            state
+                .active
+                .as_mut()
+                .and_then(|active| active.shutdown_tx.take())
+        };
+        if let Some(tx) = shutdown_tx {
+            // Brief delay lets the 200 OK response flush before cancelling axum::serve.
+            tokio::spawn(async move {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+                let _ = tx.send(());
+            });
+        }
+    }
+
+    async fn on_server_stopped(&self, id: u64) {
+        let changed = {
+            let mut state = self.state.lock().await;
+            if state.active.as_ref().is_some_and(|s| s.id == id) {
+                state.active = None;
+                state.cooldown_until = Some(Instant::now() + YIELD_COOLDOWN);
+                true
+            } else {
+                false
+            }
+        };
+        if changed {
+            self.peer.notify("status", json!({ "active": false }));
+        }
+    }
+
+    /// Ask the current holder of `bind_addr` to yield, then claim the port.
+    async fn takeover(&self) -> Result<bool, String> {
+        if self.is_active().await {
+            return Ok(true);
+        }
+
+        request_yield(&self.bind_addr).await;
+
+        for _ in 0..TAKEOVER_MAX_ATTEMPTS {
+            if self.try_activate(false, true).await {
+                return Ok(true);
+            }
+            tokio::time::sleep(TAKEOVER_POLL_INTERVAL).await;
+        }
+
+        Err(format!(
+            "Failed to take over {}: port is still in use",
+            self.bind_addr
+        ))
+    }
+
+    /// Stop the HTTP server cleanly (used on shutdown and in tests).
+    async fn shutdown(&self) {
+        let active = self.state.lock().await.active.take();
+        if let Some(mut active) = active {
+            if let Some(tx) = active.shutdown_tx.take() {
+                let _ = tx.send(());
+            }
+            let _ = active.task.await;
+        }
+    }
+}
+
+async fn handle_yield(headers: HeaderMap, controller: HostController) -> StatusCode {
+    // Reject browser cross-origin requests; only local native hosts call this.
+    if headers.contains_key(header::ORIGIN) {
+        return StatusCode::FORBIDDEN;
+    }
+    controller.trigger_yield().await;
+    StatusCode::OK
+}
+
+async fn request_yield(addr: &str) {
+    let Ok(Ok(mut stream)) =
+        tokio::time::timeout(Duration::from_secs(1), TcpStream::connect(addr)).await
+    else {
+        return;
+    };
+    let req = format!(
+        "POST {YIELD_PATH} HTTP/1.1\r\nHost: {addr}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+    );
+    let _ = tokio::time::timeout(Duration::from_secs(1), stream.write_all(req.as_bytes())).await;
+    let mut buf = [0u8; 64];
+    let _ = tokio::time::timeout(Duration::from_secs(1), stream.read(&mut buf)).await;
 }
 
 pub async fn run() -> Result<()> {
     logger::init().context("cannot initialize logging")?;
 
     let peer = Peer::default();
-
     let caps: SharedCapabilities = Arc::default();
     {
         let caps = caps.clone();
@@ -47,38 +247,147 @@ pub async fn run() -> Result<()> {
         });
     }
 
-    let server = BrowserMcpServer::new(peer.clone(), caps);
+    let controller = HostController::new(BIND_ADDRESS, peer.clone(), caps);
 
-    let service = StreamableHttpService::new(
-        move || Ok(server.clone()),
-        LocalSessionManager::default().into(),
-        Default::default(),
-    );
-    let router = axum::Router::new().nest_service(MCP_PATH, service);
-
-    // MCP server on a background thread.
-    std::thread::spawn(move || {
-        let rt = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .expect("Failed to build MCP runtime");
-        rt.block_on(async {
-            let listener = match tokio::net::TcpListener::bind(BIND_ADDRESS).await {
-                Ok(l) => l,
-                Err(e) => {
-                    tracing::error!("Failed to bind {BIND_ADDRESS}: {e}, exiting");
-                    std::process::exit(1);
-                }
-            };
-            tracing::info!("MCP server listening on http://{BIND_ADDRESS}{MCP_PATH}");
-            if let Err(e) = axum::serve(listener, router).await {
-                tracing::error!("MCP server error: {e}");
+    {
+        let controller = controller.clone();
+        peer.handle("takeover", move |_params, _ctx| {
+            let controller = controller.clone();
+            async move {
+                let active = controller.takeover().await?;
+                Ok(json!({ "active": active }))
             }
         });
+    }
+
+    let active = controller.try_activate(false, false).await;
+    peer.notify(
+        "connected",
+        json!({
+            "version": env!("CARGO_PKG_VERSION"),
+            "active": active,
+        }),
+    );
+    tracing::info!(
+        "Connected to browser extension (mode: {})",
+        if active { "active" } else { "standby" }
+    );
+
+    // Auto-failover: if the active browser exits, a standby host claims the port.
+    let failover_controller = controller.clone();
+    let failover_task = tokio::spawn(async move {
+        let mut interval = tokio::time::interval(STANDBY_RETRY_INTERVAL);
+        interval.tick().await;
+        loop {
+            interval.tick().await;
+            failover_controller.try_activate(true, true).await;
+        }
     });
 
-    // Main thread: native messaging loop. Exits when browser closes stdin.
-    native_message_loop(peer).await;
+    // Read blocking stdin frames off the async runtime and dispatch them here.
+    let (tx, mut rx) = mpsc::unbounded_channel();
+    tokio::task::spawn_blocking(move || {
+        while let Some(msg) = read_native_message() {
+            if tx.send(msg).is_err() {
+                break;
+            }
+        }
+    });
+
+    while let Some(msg) = rx.recv().await {
+        tracing::debug!("Received from extension: {msg:?}");
+        peer.dispatch(msg).await;
+    }
+
+    tracing::info!("Stdin closed, browser disconnected");
+    failover_task.abort();
+    controller.shutdown().await;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::Value;
+
+    fn capture_peer() -> (Peer, Arc<std::sync::Mutex<Vec<Value>>>) {
+        let messages = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let sink = messages.clone();
+        let peer = Peer::new(move |msg| {
+            sink.lock().unwrap().push(msg);
+        });
+        (peer, messages)
+    }
+
+    async fn free_addr() -> String {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        listener.local_addr().unwrap().to_string()
+    }
+
+    #[tokio::test]
+    async fn takeover_hands_off_port_between_hosts() {
+        let addr = free_addr().await;
+        let (peer_a, msgs_a) = capture_peer();
+        let (peer_b, msgs_b) = capture_peer();
+
+        let host_a = HostController::new(&addr, peer_a, Arc::default());
+        let host_b = HostController::new(&addr, peer_b, Arc::default());
+
+        assert!(host_a.try_activate(false, false).await);
+        assert!(host_a.is_active().await);
+
+        assert!(!host_b.try_activate(false, false).await);
+        assert!(!host_b.is_active().await);
+
+        // Host B takes over from Host A.
+        assert_eq!(host_b.takeover().await, Ok(true));
+        assert!(host_b.is_active().await);
+
+        // Wait briefly for Host A's stop callback to settle.
+        for _ in 0..20 {
+            if !host_a.is_active().await {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        assert!(!host_a.is_active().await);
+
+        assert!(msgs_a.lock().unwrap().iter().any(|m| {
+            m.get("method").and_then(Value::as_str) == Some("status")
+                && m.pointer("/params/active") == Some(&json!(false))
+        }));
+        assert!(msgs_b.lock().unwrap().iter().any(|m| {
+            m.get("method").and_then(Value::as_str) == Some("status")
+                && m.pointer("/params/active") == Some(&json!(true))
+        }));
+
+        // Host A can explicitly take back control even during cooldown.
+        assert_eq!(host_a.takeover().await, Ok(true));
+        assert!(host_a.is_active().await);
+
+        host_a.shutdown().await;
+        host_b.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn yield_rejects_cross_origin_requests() {
+        let addr = free_addr().await;
+        let (peer, _) = capture_peer();
+        let host = HostController::new(&addr, peer, Arc::default());
+        assert!(host.try_activate(false, false).await);
+
+        let mut stream = TcpStream::connect(&addr).await.unwrap();
+        let req = format!(
+            "POST {YIELD_PATH} HTTP/1.1\r\nHost: {addr}\r\nOrigin: https://evil.example\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+        );
+        stream.write_all(req.as_bytes()).await.unwrap();
+        let mut resp = String::new();
+        stream.read_to_string(&mut resp).await.unwrap();
+
+        assert!(resp.starts_with("HTTP/1.1 403"));
+        assert!(host.is_active().await);
+
+        host.shutdown().await;
+    }
 }

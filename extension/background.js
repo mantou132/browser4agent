@@ -170,16 +170,64 @@ function compareVersions(a, b) {
   return 0;
 }
 
-async function updateHostCompat(version) {
-  if (typeof version === 'string' && compareVersions(version, MIN_HOST_VERSION) >= 0) {
-    await chrome.action.setBadgeText({ text: '' });
-    await chrome.action.setTitle({ title: t('actionTitle') });
+const ACTIVE_ICON_PATH = chrome.runtime.getManifest().icons['128'];
+let inactiveIconData = null;
+
+async function getInactiveIconData() {
+  if (!inactiveIconData) {
+    const res = await fetch(chrome.runtime.getURL(ACTIVE_ICON_PATH));
+    const bitmap = await createImageBitmap(await res.blob());
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(bitmap, 0, 0);
+    const img = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+    const { data } = img;
+    for (let i = 0; i < data.length; i += 4) {
+      const gray = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+      data[i] = gray;
+      data[i + 1] = gray;
+      data[i + 2] = gray;
+      data[i + 3] = Math.round(data[i + 3] * 0.55);
+    }
+    inactiveIconData = img;
+  }
+  return inactiveIconData;
+}
+
+let hostStatus = 'disconnected';
+let hostCompatible = true;
+
+async function syncHostAction() {
+  chrome.runtime
+    .sendMessage({ type: 'host_status_changed', status: hostStatus, compatible: hostCompatible })
+    .catch(() => {});
+
+  try {
+    if (hostStatus === 'active') {
+      await chrome.action.setIcon({ path: { 128: ACTIVE_ICON_PATH } });
+    } else {
+      await chrome.action.setIcon({ imageData: { 128: await getInactiveIconData() } });
+    }
+  } catch (e) {
+    console.error('Failed to update action icon:', e);
+  }
+
+  if (hostStatus !== 'disconnected' && !hostCompatible) {
+    await chrome.action.setBadgeBackgroundColor({ color: '#ef4444' });
+    await chrome.action.setBadgeText({ text: '!' });
+    chrome.action.setBadgeTextColor?.({ color: '#ffffff' });
+    await chrome.action.setTitle({ title: t('hostIncompatTitle') });
     return;
   }
-  await chrome.action.setBadgeBackgroundColor({ color: '#ef4444' });
-  await chrome.action.setBadgeText({ text: '!' });
-  chrome.action.setBadgeTextColor?.({ color: '#ffffff' });
-  await chrome.action.setTitle({ title: t('hostIncompatTitle') });
+
+  await chrome.action.setBadgeText({ text: '' });
+  const titleKey =
+    hostStatus === 'active'
+      ? 'actionTitleActive'
+      : hostStatus === 'standby'
+        ? 'actionTitleStandby'
+        : 'actionTitleDisconnected';
+  await chrome.action.setTitle({ title: t(titleKey) });
 }
 
 async function reportCapabilities() {
@@ -193,8 +241,49 @@ async function reportCapabilities() {
 
 peer.onNotify('connected', (params) => {
   console.log('Connected to native host:', NATIVE_HOST_NAME);
-  updateHostCompat(params?.version).catch((e) => console.error('Failed to check host compat:', e));
+  const version = params?.version;
+  hostCompatible = typeof version === 'string' && compareVersions(version, MIN_HOST_VERSION) >= 0;
+  // Older hosts omit `active`; treat them as active for backward compatibility.
+  hostStatus = params?.active === false ? 'standby' : 'active';
+  syncHostAction().catch((e) => console.error('Failed to sync host status:', e));
   reportCapabilities().catch((e) => console.error('Failed to report capabilities:', e));
+});
+
+peer.onNotify('status', (params) => {
+  hostStatus = params?.active ? 'active' : 'standby';
+  syncHostAction().catch((e) => console.error('Failed to sync host status:', e));
+});
+
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (msg?.type === 'get_host_status') {
+    if (!port) connectNativeHost();
+    sendResponse({ status: hostStatus, compatible: hostCompatible });
+    return false;
+  }
+  if (msg?.type === 'takeover') {
+    (async () => {
+      if (!port) connectNativeHost();
+      if (!port) {
+        sendResponse({ ok: false, error: 'Native host not connected', status: hostStatus, compatible: hostCompatible });
+        return;
+      }
+      try {
+        const res = await peer.call('takeover', {});
+        hostStatus = res?.active ? 'active' : 'standby';
+        await syncHostAction();
+        sendResponse({ ok: true, status: hostStatus, compatible: hostCompatible });
+      } catch (e) {
+        sendResponse({
+          ok: false,
+          error: e?.message || String(e),
+          status: hostStatus,
+          compatible: hostCompatible,
+        });
+      }
+    })();
+    return true;
+  }
+  return false;
 });
 
 chrome.runtime.onConnect.addListener((port) => {
@@ -214,13 +303,19 @@ function connectNativeHost() {
       console.error('Native host disconnected:', error?.message || 'unknown error');
       peer.rejectAll(new Error(error?.message || 'Native host disconnected'));
       port = null;
+      hostStatus = 'disconnected';
+      hostCompatible = true;
+      syncHostAction().catch((e) => console.error('Failed to sync host status:', e));
     });
   } catch (e) {
     console.error('Failed to connect to native host:', e);
     port = null;
+    hostStatus = 'disconnected';
+    syncHostAction().catch((err) => console.error('Failed to sync host status:', err));
   }
 }
 
+syncHostAction().catch((e) => console.error('Failed to initialize action state:', e));
 connectNativeHost();
 
 chrome.alarms.create({ periodInMinutes: 0.1 });

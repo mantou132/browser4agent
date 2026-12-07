@@ -49,7 +49,7 @@ scoop bucket add mantou132 https://github.com/mantou132/scoop-bucket; scoop inst
 
 > 二进制没有代码签名。在 macOS 上直接下载的版本如果被 Gatekeeper 拦截，先运行 `xattr -d com.apple.quarantine ./browser4agent`。
 
-> **注意**：扩展需要监听本地端口，同时在多个浏览器中安装并激活时只有一个会工作。
+> **注意**：同一时间只有一个浏览器或配置文件处于激活状态（监听 `127.0.0.1:39271`），其他已打开的浏览器会保持待机并显示灰阶图标。无需关闭当前浏览器，在目标浏览器的扩展弹窗中点击 **「接管」** 即可一键切换控制权。
 
 ### 手动安装
 

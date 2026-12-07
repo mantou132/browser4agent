@@ -95,7 +95,7 @@ Prefer not to use a store? Download `extension-chrome.zip` or `extension-firefox
 - **Chrome / Edge** — open `chrome://extensions`, enable *Developer mode*, click *Load unpacked*, choose the unzipped folder.
 - **Firefox** — open `about:debugging`, click *Load Temporary Add-on*, choose `manifest.json` inside the unzipped folder.
 
-The extension listens on a local port, so if it is installed and active in multiple browsers at the same time, only one of them will work.
+Only one browser or profile is active at a time (on `127.0.0.1:39271`); other open browsers stay in standby with a dimmed toolbar icon. Click **Take over** in the extension popup to switch control to another browser or profile without closing the current one.
 
 </details>
 

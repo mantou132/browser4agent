@@ -2,6 +2,15 @@
   "actionTitle": {
     "message": "AI Agent Tools"
   },
+  "actionTitleActive": {
+    "message": "AI Agent Tools (Active)"
+  },
+  "actionTitleStandby": {
+    "message": "AI Agent Tools (Standby — click to take over)"
+  },
+  "actionTitleDisconnected": {
+    "message": "AI Agent Tools (Native host not connected)"
+  },
   "addTool": {
     "message": "Add Tool"
   },
@@ -430,5 +439,32 @@
   },
   "installWithWinget": {
     "message": "Install with WinGet"
+  },
+  "hostStatusActive": {
+    "message": "Active"
+  },
+  "hostStatusStandby": {
+    "message": "Standby"
+  },
+  "hostStatusDisconnected": {
+    "message": "Disconnected"
+  },
+  "hostStandbyDesc": {
+    "message": "Another browser or profile is active"
+  },
+  "hostDisconnectedDesc": {
+    "message": "Native Messaging Host not connected"
+  },
+  "takeOver": {
+    "message": "Take over"
+  },
+  "takingOver": {
+    "message": "Taking over…"
+  },
+  "takeOverFailed": {
+    "message": "Failed to take over"
+  },
+  "setupGuide": {
+    "message": "Setup guide"
   }
 }
