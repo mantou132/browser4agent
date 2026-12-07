@@ -1,7 +1,7 @@
-//! Long page snapshots from `read_tab` / `read_active_tab` are saved to disk and
-//! replaced by the file path, so a long page costs the
-//! agent's context only when it actually reads the file. Short pages stay
-//! inline so the common case remains a single call.
+//! Long page snapshots and large tool results are saved to disk and replaced by
+//! the file path, so oversized payloads cost the agent's context only when it
+//! actually reads the file. Short payloads stay inline so the common case
+//! remains a single call.
 
 use std::{
     fs,
@@ -60,6 +60,32 @@ pub fn offload_content(resp: &mut Value, inline: bool) -> Result<()> {
     Ok(())
 }
 
+/// Saves an over-long JSON tool result to a file and replaces `resp` with a
+/// compact pointer (`resultFile`, `resultLength`, `resultHint`).
+pub fn offload_result(method: &str, resp: &mut Value) -> Result<()> {
+    let serialized = serde_json::to_string_pretty(resp)?;
+    let length = serialized.chars().count();
+    if length <= INLINE_LIMIT {
+        return Ok(());
+    }
+
+    let dir = app_data::page_dir()?;
+    prune(&dir);
+    let millis = SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis();
+    let path = dir.join(format!("result-{method}-{millis}.json"));
+    fs::write(&path, &serialized)?;
+
+    *resp = json!({
+        "resultFile": path,
+        "resultLength": length,
+        "resultHint": format!(
+            "Result is {length} characters, saved to resultFile instead of returned. Search or \
+             read resultFile instead of calling {method} again."
+        ),
+    });
+    Ok(())
+}
+
 /// Deletes saved files older than [`MAX_AGE`], then the oldest beyond
 /// [`MAX_FILES`] - 1 so the file about to be written still fits the cap.
 fn prune(dir: &Path) {
@@ -107,5 +133,20 @@ mod tests {
         prune(&dir);
         assert_eq!(fs::read_dir(&dir).unwrap().count(), MAX_FILES - 1);
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn offload_result_saves_long_payload_and_keeps_short_inline() {
+        let short = json!({ "ok": true, "items": [1, 2, 3] });
+        let mut resp = short.clone();
+        offload_result("execute_tab_tool", &mut resp).unwrap();
+        assert_eq!(resp, short);
+
+        let mut long = json!({ "data": "y".repeat(INLINE_LIMIT + 10) });
+        offload_result("execute_tab_tool", &mut long).unwrap();
+        let file = long["resultFile"].as_str().expect("resultFile should be set");
+        assert!(long["resultLength"].as_u64().unwrap() > INLINE_LIMIT as u64);
+        assert!(fs::read_to_string(file).unwrap().contains("yyyyyy"));
+        let _ = fs::remove_file(file);
     }
 }

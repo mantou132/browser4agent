@@ -1,7 +1,7 @@
 import { debuggerDetach, debuggerSendCommand, isDebuggerAttached } from './debugger.js';
 import { exec } from './execute-in-bg.js';
 import { devtoolsOpenTabs } from './shared/devtools-tracker.js';
-import { getAvailableTabTools, getSubscribedTool } from './shared/tool-store.js';
+import { getAvailableTabTools, getMatchingToolNames, getSubscribedTool, getToolConfig } from './shared/tool-store.js';
 
 // Surfaces the DevTools-open state in read results so agents can avoid
 // debugger tools on that tab before trying them.
@@ -72,39 +72,47 @@ async function ensureTabLoaded(tabId) {
 
 export async function getAllTabs() {
   try {
-    const tabs = (await chrome.tabs.query({})).map(({ id, title, url, active, lastAccessed, windowId, groupId }) => ({
-      id,
-      windowId,
-      groupId,
-      title,
-      active,
-      url: url.slice(0, 1024),
-      lastAccessed: new Date(lastAccessed).toLocaleString(),
-    }));
+    const [{ toolsets, toolStates }, rawTabs] = await Promise.all([getToolConfig(), chrome.tabs.query({})]);
+    const tabs = rawTabs.map(({ id, title, url, active, lastAccessed, windowId, groupId }) => {
+      const tools = getMatchingToolNames(toolsets, toolStates, url);
+      return {
+        id,
+        windowId,
+        groupId,
+        title,
+        active,
+        url: url.slice(0, 1024),
+        lastAccessed: new Date(lastAccessed).toLocaleString(),
+        ...(tools.length ? { tools } : {}),
+      };
+    });
     return { tabs };
   } catch (e) {
     throw new Error(`Failed to get tabs: ${e.message}`);
   }
 }
 
-export async function readTab(tabId) {
+export async function readTab(tabId, { toolsOnly = false } = {}) {
   if (tabId == null) throw new Error('tabId is required');
   try {
     await ensureTabLoaded(tabId);
+    const tools = await getTabTools(tabId);
+    if (toolsOnly) {
+      return withDevtoolsFlag({ tabId, tools }, tabId);
+    }
     const results = await chrome.scripting.executeScript({
       target: { tabId },
       files: ['serialize.js'],
       world: 'MAIN',
     });
     const content = scriptResult(results) || '';
-    const tools = await getTabTools(tabId);
     return withDevtoolsFlag({ tabId, tools, content }, tabId);
   } catch (e) {
     throw new Error(`Failed to read tab ${tabId}: ${e.message}`);
   }
 }
 
-export async function readActiveTab() {
+export async function readActiveTab({ toolsOnly = false } = {}) {
   try {
     const [tab] = await chrome.tabs.query({
       active: true,
@@ -112,13 +120,16 @@ export async function readActiveTab() {
     });
     if (!tab) throw new Error('No active tab');
     await ensureTabLoaded(tab.id);
+    const tools = await getTabTools(tab.id);
+    if (toolsOnly) {
+      return withDevtoolsFlag({ tabId: tab.id, title: tab.title, url: tab.url, tools }, tab.id);
+    }
     const results = await chrome.scripting.executeScript({
       target: { tabId: tab.id },
       files: ['serialize.js'],
       world: 'MAIN',
     });
     const content = scriptResult(results) || '';
-    const tools = await getTabTools(tab.id);
     return withDevtoolsFlag({ tabId: tab.id, title: tab.title, url: tab.url, tools, content }, tab.id);
   } catch (e) {
     throw new Error(`Failed to read active tab: ${e.message}`);

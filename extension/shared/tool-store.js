@@ -109,6 +109,23 @@ export async function getToolConfig() {
   };
 }
 
+export function getMatchingToolNames(toolsets, toolStates, url) {
+  if (!url) return [];
+  const names = [];
+  for (const toolset of toolsets) {
+    if (!toolset.enabled) continue;
+    for (const tool of toolset.tools || []) {
+      if (!isToolEnabledFromState(toolStates, toolset.id, tool.name)) continue;
+      try {
+        if (new URLPattern(tool.pattern).test(url)) names.push(tool.name);
+      } catch {
+        // Ignore malformed patterns in user-defined toolsets.
+      }
+    }
+  }
+  return names;
+}
+
 export async function getAvailableTabTools(tabId) {
   const tab = await chrome.tabs.get(tabId);
   if (!tab?.url) return { tabId, url: tab?.url || '', tools: [] };

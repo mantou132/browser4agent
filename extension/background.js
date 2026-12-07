@@ -147,8 +147,8 @@ peer.handle('write_clipboard', (p) => navigator.clipboard?.writeText?.(p?.text |
 
 // MCP tool handlers served to the native host
 peer.handle('list_tabs', () => getAllTabs());
-peer.handle('read_tab', (p) => readTab(p.tabId));
-peer.handle('read_active_tab', () => readActiveTab());
+peer.handle('read_tab', (p) => readTab(p.tabId, { toolsOnly: Boolean(p.toolsOnly) }));
+peer.handle('read_active_tab', (p) => readActiveTab({ toolsOnly: Boolean(p?.toolsOnly) }));
 peer.handle('get_cookies', (p) => getCookies(p.url));
 peer.handle('get_errors', (p) => getErrors(p.tabId));
 peer.handle('execute_script', (p) => executeScript(p.tabId, p.funcStr, p.args));
