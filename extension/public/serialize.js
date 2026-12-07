@@ -49,7 +49,6 @@ async function getSimpleHTML() {
 
     const tag = node.tagName;
     if (SKIP_TAGS.has(tag)) return '';
-    if (tag === 'IFRAME' && !node.src) return '';
     if (tag === 'IMG' && !node.alt?.trim() && !node.getAttribute('aria-label')?.trim()) return '';
 
     if (tag === 'SLOT') {
@@ -60,19 +59,48 @@ async function getSimpleHTML() {
     if (
       node.checkVisibility &&
       !node.checkVisibility({ checkVisibilityCSS: true }) &&
-      window.getComputedStyle?.(node)?.display !== 'contents'
+      (node.ownerDocument?.defaultView ?? window).getComputedStyle?.(node)?.display !== 'contents'
     ) {
       return '';
     }
 
-    const children = (node.shadowRoot ?? node).childNodes;
-    const serializedChildren = [...children].map(serialize).filter(Boolean);
-    const childrenContent = serializedChildren.join('');
-    if (!VOID_TAGS.has(tag) && !childrenContent) return '';
+    let childrenContent = '';
+    let serializedChildren = [];
+    if (tag === 'TEXTAREA') {
+      childrenContent = node.value?.trim() || '';
+    } else {
+      let children;
+      if (tag === 'IFRAME') {
+        try {
+          children = node.contentDocument?.body?.childNodes ?? [];
+        } catch {
+          children = [];
+        }
+      } else {
+        children = (node.shadowRoot ?? node).childNodes;
+      }
+      serializedChildren = [...children].map(serialize).filter(Boolean);
+      childrenContent = serializedChildren.join('');
+    }
+    if (
+      !VOID_TAGS.has(tag) &&
+      !childrenContent &&
+      tag !== 'TEXTAREA' &&
+      !(tag === 'IFRAME' && node.src) &&
+      !node.getAttribute('aria-label')?.trim()
+    ) {
+      return '';
+    }
 
-    const attrs = [...node.attributes]
+    const isCheckableInput = tag === 'INPUT' && (node.type === 'checkbox' || node.type === 'radio');
+    const isTextInput = tag === 'INPUT' && !isCheckableInput && node.type !== 'password';
+
+    const attrList = [...node.attributes]
       .filter((attr) => {
         if (!KEEP_ATTRS.has(attr.name)) return false;
+        if (tag === 'INPUT' && attr.name === 'value' && (isTextInput || node.type === 'password')) return false;
+        if (isCheckableInput && attr.name === 'checked') return false;
+        if (tag === 'OPTION' && attr.name === 'selected') return false;
         const val = attr.value.trim();
         if (BOOLEAN_ATTRS.has(attr.name)) return true;
         if (!val || val.startsWith('data:')) return false;
@@ -87,8 +115,21 @@ async function getSimpleHTML() {
           val = `${val.slice(0, MAX_ATTR_LENGTH)}...`;
         }
         return `${attr.name}="${val.replace(/"/g, '&quot;')}"`;
-      })
-      .join(' ');
+      });
+    if (isTextInput && node.value) {
+      let val = node.value.trim();
+      if (val) {
+        if (val.length > MAX_ATTR_LENGTH) val = `${val.slice(0, MAX_ATTR_LENGTH)}...`;
+        attrList.push(`value="${val.replace(/"/g, '&quot;')}"`);
+      }
+    }
+    if (isCheckableInput && node.checked) {
+      attrList.push('checked');
+    }
+    if (tag === 'OPTION' && node.selected) {
+      attrList.push('selected');
+    }
+    const attrs = attrList.join(' ');
     const openTag = `<${tag.toLowerCase()}${attrs ? ` ${attrs}` : ''}>`;
 
     if (VOID_TAGS.has(tag)) return openTag;

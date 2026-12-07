@@ -32,26 +32,39 @@ function scriptResult(results) {
 }
 
 async function ensureTabLoaded(tabId) {
-  const tab = await chrome.tabs.get(tabId);
+  let tab = await chrome.tabs.get(tabId);
   if (!tab) throw new Error(`Tab ${tabId} not found`);
   if (tab.discarded) await chrome.tabs.reload(tabId);
   if (tab.discarded || tab.status === 'loading') {
     const { resolve, reject, promise } = Promise.withResolvers();
+    let timer;
+    const cleanup = () => {
+      clearTimeout(timer);
+      chrome.tabs.onUpdated.removeListener(listener);
+    };
     const listener = (updatedTabId, changeInfo) => {
       if (updatedTabId !== tabId || changeInfo.status !== 'complete') return;
-      chrome.tabs.onUpdated.removeListener(listener);
+      cleanup();
       resolve();
     };
     chrome.tabs.onUpdated.addListener(listener);
-    setTimeout(() => {
-      chrome.tabs.onUpdated.removeListener(listener);
+    timer = setTimeout(() => {
+      cleanup();
       reject(new Error(`Tab ${tabId} load timed out, please retry`));
     }, 15_000);
+    // Re-check after registering the listener so we don't miss a 'complete'
+    // transition that happened between tabs.get/reload and addListener.
+    const latest = await chrome.tabs.get(tabId);
+    if (latest && !latest.discarded && latest.status === 'complete') {
+      cleanup();
+      resolve();
+    }
     await promise;
+    tab = await chrome.tabs.get(tabId);
   }
   // Chrome freezes tabs in collapsed groups (such as the quiet B4A group) and script injection hangs until
   // they thaw; expanding the group unfreezes them within milliseconds.
-  if (tab.frozen && tab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE) {
+  if (tab?.frozen && tab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE) {
     await chrome.tabGroups.update(tab.groupId, { collapsed: false });
   }
   return tab;
