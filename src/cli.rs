@@ -37,12 +37,12 @@ use crate::{
 pub(crate) struct CliArgs {
     /// Print help. Combine with --tool to print that tool's input schema.
     #[arg(long, short = 'h')]
-    help: bool,
+    pub(crate) help: bool,
 
     #[arg(long)]
     tool: Option<String>,
 
-    #[arg(long, value_name = "JSON")]
+    #[arg(long, value_name = "JSON", conflicts_with = "stdin")]
     input: Option<String>,
 
     #[arg(long)]
@@ -54,9 +54,9 @@ pub(crate) struct CliArgs {
     pub(crate) setup: Option<SetupChoice>,
 }
 
-pub(crate) fn parse(args: Vec<OsString>) -> Result<Option<CliArgs>> {
+pub(crate) fn parse(args: Vec<OsString>) -> Result<CliArgs> {
     match CliArgs::try_parse_from(args) {
-        Ok(args) => Ok(Some(args)),
+        Ok(args) => Ok(args),
         Err(e) if e.kind() == clap::error::ErrorKind::DisplayVersion => e.exit(),
         Err(e) => Err(e.into()),
     }
@@ -103,6 +103,9 @@ async fn call_tool(name: &str, inline: Option<&str>, from_stdin: bool) -> Result
         .close()
         .await
         .context("failed to close MCP client session")?;
+    if result.is_error == Some(true) {
+        bail!("tool '{name}' returned an error");
+    }
     Ok(())
 }
 

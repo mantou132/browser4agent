@@ -36,21 +36,25 @@ fn looks_like_browser_launch(args: &[OsString]) -> bool {
     })
 }
 
-fn detect_launch_mode() -> Result<Option<LaunchMode>> {
+fn detect_launch_mode() -> Result<LaunchMode> {
     let args: Vec<OsString> = env::args_os().collect();
 
     if looks_like_browser_launch(&args) {
-        return Ok(Some(LaunchMode::Browser));
+        return Ok(LaunchMode::Browser);
     }
 
     if args.len() > 1 {
-        return Ok(cli::parse(args)?.map(|args| match args.setup {
-            Some(choice) => LaunchMode::Setup(Some(choice)),
-            None => LaunchMode::Cli(args),
-        }));
+        let parsed = cli::parse(args)?;
+        return Ok(if !parsed.help
+            && let Some(choice) = parsed.setup
+        {
+            LaunchMode::Setup(Some(choice))
+        } else {
+            LaunchMode::Cli(parsed)
+        });
     }
 
-    Ok(Some(LaunchMode::Setup(None)))
+    Ok(LaunchMode::Setup(None))
 }
 
 #[derive(Clone, Copy, Debug, clap::ValueEnum)]
@@ -120,10 +124,9 @@ fn run_setup(choice: Option<SetupChoice>) -> Result<()> {
 #[tokio::main]
 async fn main() -> Result<()> {
     match detect_launch_mode()? {
-        None => {} // --help was printed
-        Some(LaunchMode::Cli(args)) => cli::run(args).await?,
-        Some(LaunchMode::Browser) => native_host::run().await?,
-        Some(LaunchMode::Setup(choice)) => run_setup(choice)?,
+        LaunchMode::Cli(args) => cli::run(args).await?,
+        LaunchMode::Browser => native_host::run().await?,
+        LaunchMode::Setup(choice) => run_setup(choice)?,
     }
     Ok(())
 }
