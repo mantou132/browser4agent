@@ -41,7 +41,7 @@
     "message": "Author: "
   },
   "availableToolsDesc": {
-    "message": "Tools that the AI Agent can use on the current page are shown below."
+    "message": "Tools available on this page (click to test)"
   },
   "backToSettings": {
     "message": "Back to Settings"

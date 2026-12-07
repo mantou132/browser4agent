@@ -227,7 +227,7 @@ class AgentPopupPageElement extends GemElement {
               <span class="truncate">${url || t('noUrl')}</span>
             </div>
           </div>
-          <div class="text-xs text-neutral mt-1">${t('availableToolsDesc')}</div>
+          <div class="text-xs text-neutral mt-1 truncate">${t('availableToolsDesc')}</div>
         </div>
 
         <div class="flex-1 overflow-y-auto py-1.5 px-2">

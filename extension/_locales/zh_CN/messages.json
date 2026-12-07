@@ -41,7 +41,7 @@
     "message": "作者："
   },
   "availableToolsDesc": {
-    "message": "下面显示的是 AI Agent 可在当前页面使用的工具"
+    "message": "当前页可用工具（点击可调试）"
   },
   "backToSettings": {
     "message": "返回设置"

@@ -154,6 +154,19 @@ function buildArgs(schema, drafts, missingMsg) {
   return args;
 }
 
+function runViaBridge(detail) {
+  const id = `b4a-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return new Promise((resolve) => {
+    const onResult = (e) => {
+      if (e.detail?.id !== id) return;
+      window.removeEventListener('b4a-runner-result', onResult);
+      resolve(e.detail.res);
+    };
+    window.addEventListener('b4a-runner-result', onResult);
+    window.dispatchEvent(new CustomEvent('b4a-runner-run', { detail: { id, ...detail } }));
+  });
+}
+
 @customElement('b4a-tool-runner')
 @adoptedStyle(style)
 @shadow()
@@ -207,7 +220,12 @@ class B4aToolRunnerElement extends GemElement {
     this.#s({ drafts: { ...this.#s.drafts, [key]: value } });
   };
 
+  #stopEvent = (e) => {
+    e.stopPropagation();
+  };
+
   #onKeyDown = (e) => {
+    e.stopPropagation();
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
       e.preventDefault();
       this.#run();
@@ -227,8 +245,7 @@ class B4aToolRunnerElement extends GemElement {
 
     this.#s({ running: true, result: null, error: '', copied: false });
     try {
-      const res = await chrome.runtime.sendMessage({
-        type: 'execute_tab_tool',
+      const res = await runViaBridge({
         tabId,
         toolsetId,
         toolName: tool.name,
@@ -257,7 +274,17 @@ class B4aToolRunnerElement extends GemElement {
     const required = new Set(tool.inputSchema?.required || []);
 
     return html`
-      <div class="panel" @keydown=${this.#onKeyDown}>
+      <div
+        class="panel"
+        @keydown=${this.#onKeyDown}
+        @keyup=${this.#stopEvent}
+        @keypress=${this.#stopEvent}
+        @input=${this.#stopEvent}
+        @beforeinput=${this.#stopEvent}
+        @paste=${this.#stopEvent}
+        @cut=${this.#stopEvent}
+        @copy=${this.#stopEvent}
+      >
         <div
           class="header"
           @pointerdown=${this.#onPointerDown}
