@@ -16,6 +16,7 @@ export default {
   },
   config(config) {
     config.target = ['web', 'es2024', 'browserslist:chrome >= 125, firefox >= 128'];
+    config.entry = { ...config.entry, 'tool-runner': './tool-runner.js' };
     config.module ??= {};
     config.module.rules ??= [];
     // sandbox-globals 会被 Function.toString() 注入 QuickJS 按原文执行，必须排除转译：

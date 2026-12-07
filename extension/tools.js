@@ -20,7 +20,7 @@ function withDevtoolsFlag(result, tabId) {
 // `document.modelContext.registerTool` (WebMCP). They are not stored in
 // chrome.storage; metadata is fetched live from the tab and `execute` is
 // invoked through the in-page reference kept on `window.__webmcp_tools__`.
-const PAGE_TOOLSET_ID = 'webmcp';
+export const PAGE_TOOLSET_ID = 'webmcp';
 const PAGE_TOOLSET_NAME = 'Page WebMCP Tools';
 
 // All tool functions throw on failure; the peer turns the thrown message
@@ -365,21 +365,25 @@ async function executeInjectedScript(tabId, funcStr, argsJson) {
   return scriptResult(results);
 }
 
-async function getPageWebmcpTools(tabId) {
-  const results = await chrome.scripting.executeScript({
-    target: { tabId },
-    func: () => {
-      const tools = window.__webmcp_tools__;
-      if (!(tools instanceof Map)) return [];
-      return Array.from(tools.values()).map(({ name, description, inputSchema }) => ({
-        name: name,
-        description: typeof description === 'string' ? description : '',
-        inputSchema: inputSchema || { type: 'object', properties: {} },
-      }));
-    },
-    world: 'MAIN',
-  });
-  return scriptResult(results) || [];
+export async function getPageWebmcpTools(tabId) {
+  try {
+    const results = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: () => {
+        const tools = window.__webmcp_tools__;
+        if (!(tools instanceof Map)) return [];
+        return Array.from(tools.values()).map(({ name, description, inputSchema }) => ({
+          name: name,
+          description: typeof description === 'string' ? description : '',
+          inputSchema: inputSchema || { type: 'object', properties: {} },
+        }));
+      },
+      world: 'MAIN',
+    });
+    return scriptResult(results) || [];
+  } catch {
+    return [];
+  }
 }
 
 async function getTabTools(tabId) {

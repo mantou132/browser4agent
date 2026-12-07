@@ -4,6 +4,8 @@ import { initStore, isToolEnabled, setToolEnabled, toolStore } from '../shared/t
 
 setPageI18n();
 
+const WEBMCP_TOOLSET_ID = 'webmcp';
+
 @customElement('agent-popup-page')
 @connectStore(toolStore)
 class AgentPopupPageElement extends GemElement {
@@ -13,6 +15,7 @@ class AgentPopupPageElement extends GemElement {
     hostStatus: 'disconnected',
     takingOver: false,
     takeoverError: '',
+    webmcpTools: [],
   });
   #initial = (name) => ((name || '').trim()[0] || '?').toUpperCase();
 
@@ -29,10 +32,14 @@ class AgentPopupPageElement extends GemElement {
       initStore(),
       chrome.tabs.query({ active: true, currentWindow: true }),
       chrome.runtime.sendMessage({ type: 'get_host_status' }).catch(() => null),
-    ]).then(([, [tab], host]) => {
+    ]).then(async ([, [tab], host]) => {
+      const webmcp = tab?.id
+        ? await chrome.runtime.sendMessage({ type: 'get_webmcp_tools', tabId: tab.id }).catch(() => null)
+        : null;
       this.#s({
         tab,
         hostStatus: host?.status || 'disconnected',
+        webmcpTools: webmcp?.tools || [],
         ready: true,
       });
     });
@@ -66,7 +73,38 @@ class AgentPopupPageElement extends GemElement {
   };
 
   #toggleTool = (toolsetId, toolName, e) => {
+    e.stopPropagation();
     setToolEnabled(toolsetId, toolName, e.detail);
+  };
+
+  #openRunner = async ({ toolsetId, toolsetName, tool, isWebmcp }) => {
+    const tabId = this.#s.tab?.id;
+    if (!tabId) return;
+    const res = await chrome.runtime.sendMessage({
+      type: 'open_tool_runner',
+      tabId,
+      payload: {
+        toolsetId,
+        toolsetName,
+        isWebmcp,
+        tool: {
+          name: tool.name,
+          description: tool.description || '',
+          inputSchema: tool.inputSchema || { type: 'object', properties: {} },
+        },
+        labels: {
+          close: t('close'),
+          runTool: t('runTool'),
+          running: t('running'),
+          runToolFailed: t('runToolFailed'),
+          missingRequiredParam: t('missingRequiredParam', '$NAME$'),
+          result: t('toolResult'),
+          copy: t('copy'),
+          copied: t('copied'),
+        },
+      },
+    });
+    if (res?.ok) window.close();
   };
 
   #matched() {
@@ -76,7 +114,7 @@ class AgentPopupPageElement extends GemElement {
       if (!ts.enabled) continue;
       for (const tool of ts.tools || []) {
         if (new URLPattern(tool.pattern).test(url)) {
-          out.push({ toolsetId: ts.id, toolsetName: ts.name, tool });
+          out.push({ toolsetId: ts.id, toolsetName: ts.name, tool, isWebmcp: false });
         }
       }
     }
@@ -94,6 +132,34 @@ class AgentPopupPageElement extends GemElement {
     }
   }
 
+  #renderToolItem = (item) => {
+    const { toolsetId, toolsetName, tool, isWebmcp } = item;
+    return html`
+      <div
+        class="flex items-center gap-2.5 py-2 px-1.5 rounded-sm cursor-pointer hover:bg-bg-hover"
+        @click=${() => this.#openRunner(item)}
+      >
+        <dy-avatar square>${this.#initial(tool.name)}</dy-avatar>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="text-sm font-medium text-highlight truncate" title=${`${tool.name} · ${toolsetName}`}>
+              ${tool.name}
+            </span>
+            <dy-tag v-if=${isWebmcp} small color="informative" class="shrink-0">WebMCP</dy-tag>
+          </div>
+          <div class="text-xs text-describe truncate mt-0.5">${toolsetName} · ${tool.description || '—'}</div>
+        </div>
+        <dy-switch
+          v-if=${!isWebmcp}
+          neutral="positive"
+          .checked=${isToolEnabled(toolsetId, tool.name)}
+          @click=${(e) => e.stopPropagation()}
+          @change=${(e) => this.#toggleTool(toolsetId, tool.name, e)}
+        ></dy-switch>
+      </div>
+    `;
+  };
+
   @template()
   #content = () => {
     if (!this.#s.ready) return html`<dy-loading></dy-loading>`;
@@ -101,7 +167,14 @@ class AgentPopupPageElement extends GemElement {
     const manifest = chrome.runtime.getManifest();
     const icon = chrome.runtime.getURL(manifest.icons['128']);
     const matched = this.#matched();
-    const enabledCount = matched.filter((m) => isToolEnabled(m.toolsetId, m.tool.name)).length;
+    const webmcpItems = this.#s.webmcpTools.map((tool) => ({
+      toolsetId: WEBMCP_TOOLSET_ID,
+      toolsetName: 'WebMCP',
+      tool,
+      isWebmcp: true,
+    }));
+    const enabledCount = matched.filter((m) => isToolEnabled(m.toolsetId, m.tool.name)).length + webmcpItems.length;
+    const hasAnyTools = matched.length > 0 || webmcpItems.length > 0;
     const url = this.#s.tab?.url || '';
     const isActive = this.#s.hostStatus === 'active';
 
@@ -169,24 +242,28 @@ class AgentPopupPageElement extends GemElement {
 
         <div class="flex-1 overflow-y-auto py-1.5 px-2">
           ${
-            matched.length === 0
+            !hasAnyTools
               ? html`<div class="py-10 px-5 text-center text-describe text-sm">${t('noMatchingTools')}</div>`
-              : matched.map(
-                  ({ toolsetId, toolsetName, tool }) => html`
-                    <div class="flex items-center gap-2.5 py-2 px-1.5 rounded-sm hover:bg-bg-hover">
-                      <dy-avatar square>${this.#initial(tool.name)}</dy-avatar>
-                      <div class="flex-1 min-w-0">
-                        <div class="text-sm font-medium text-highlight truncate" title=${`${tool.name} · ${toolsetName}`}>${tool.name}</div>
-                        <div class="text-xs text-describe truncate mt-0.5">${toolsetName} · ${tool.description || '—'}</div>
-                      </div>
-                      <dy-switch
-                        neutral="positive"
-                        .checked=${isToolEnabled(toolsetId, tool.name)}
-                        @change=${(e) => this.#toggleTool(toolsetId, tool.name, e)}
-                      ></dy-switch>
-                    </div>
-                  `,
-                )
+              : html`
+                  ${
+                    webmcpItems.length > 0
+                      ? html`
+                          <div class="px-1.5 pt-1 pb-0.5 text-xs font-medium text-describe">${t('webmcpTools')}</div>
+                          ${webmcpItems.map(this.#renderToolItem)}
+                        `
+                      : ''
+                  }
+                  ${
+                    matched.length > 0
+                      ? html`
+                          <div v-if=${webmcpItems.length > 0} class="px-1.5 pt-2 pb-0.5 text-xs font-medium text-describe">
+                            ${t('subscribedTools')}
+                          </div>
+                          ${matched.map(this.#renderToolItem)}
+                        `
+                      : ''
+                  }
+                `
           }
         </div>
 

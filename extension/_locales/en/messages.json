@@ -472,5 +472,37 @@
   },
   "importLocalFile": {
     "message": "Import File"
+  },
+  "webmcpTools": {
+    "message": "Page WebMCP Tools"
+  },
+  "subscribedTools": {
+    "message": "Subscribed Toolsets"
+  },
+  "runTool": {
+    "message": "Run"
+  },
+  "running": {
+    "message": "Running…"
+  },
+  "runToolFailed": {
+    "message": "Execution failed"
+  },
+  "missingRequiredParam": {
+    "message": "Missing required parameter: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "toolResult": {
+    "message": "Result"
+  },
+  "copy": {
+    "message": "Copy"
+  },
+  "copied": {
+    "message": "Copied"
   }
 }

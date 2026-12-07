@@ -14,6 +14,7 @@ import {
   getCookies,
   getErrors,
   getLocalStorage,
+  getPageWebmcpTools,
   readActiveTab,
   readTab,
   screenshotTab,
@@ -282,6 +283,43 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         });
       }
     })();
+    return true;
+  }
+  if (msg?.type === 'get_webmcp_tools') {
+    getPageWebmcpTools(msg.tabId)
+      .then((tools) => sendResponse({ tools }))
+      .catch(() => sendResponse({ tools: [] }));
+    return true;
+  }
+  if (msg?.type === 'open_tool_runner') {
+    (async () => {
+      try {
+        const [{ result: loaded } = {}] = await chrome.scripting.executeScript({
+          target: { tabId: msg.tabId },
+          func: () => typeof globalThis.__b4aOpenToolRunner === 'function',
+        });
+        if (!loaded) {
+          await chrome.scripting.executeScript({
+            target: { tabId: msg.tabId },
+            files: ['tool-runner.js'],
+          });
+        }
+        await chrome.scripting.executeScript({
+          target: { tabId: msg.tabId },
+          func: (payload) => globalThis.__b4aOpenToolRunner?.(payload),
+          args: [{ ...msg.payload, tabId: msg.tabId }],
+        });
+        sendResponse({ ok: true });
+      } catch (e) {
+        sendResponse({ ok: false, error: e?.message || String(e) });
+      }
+    })();
+    return true;
+  }
+  if (msg?.type === 'execute_tab_tool') {
+    executeTabTool(msg.tabId, msg.toolsetId, msg.toolName, msg.args || {})
+      .then((res) => sendResponse({ ok: true, result: res.result }))
+      .catch((e) => sendResponse({ ok: false, error: e?.message || String(e) }));
     return true;
   }
   return false;
