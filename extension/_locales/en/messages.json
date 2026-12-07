@@ -504,5 +504,38 @@
   },
   "copied": {
     "message": "Copied"
+  },
+  "blockedDomainsTitle": {
+    "message": "Blocked Domains"
+  },
+  "blockedDomainsDesc": {
+    "message": "One domain or URLPattern per line (e.g. paypal.com, *.bank.com). Matching sites are blocked from all agent reads and actions."
+  },
+  "blockedDomainsPlaceholder": {
+    "message": "paypal.com\n*.1password.com"
+  },
+  "blockedDomainsSaved": {
+    "message": "Blocked domain rules saved"
+  },
+  "save": {
+    "message": "Save"
+  },
+  "clear": {
+    "message": "Clear"
+  },
+  "recentCallsTitle": {
+    "message": "Recent Tool Calls"
+  },
+  "recentCallsDesc": {
+    "message": "Kept only in current browser session memory (up to 50 entries); page contents are never stored."
+  },
+  "emptyRecentCalls": {
+    "message": "No recent tool calls"
+  },
+  "callStatusOk": {
+    "message": "OK"
+  },
+  "callStatusError": {
+    "message": "Error"
   }
 }

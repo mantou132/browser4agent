@@ -1,4 +1,5 @@
 import { debuggerDetach, debuggerSendCommand } from './debugger.js';
+import { assertTabAllowed, recordToolCall } from './shared/access-control.js';
 import { trackDevtoolsPort } from './shared/devtools-tracker.js';
 import { t } from './shared/i18n.js';
 import { loadToolset } from './shared/loader.js';
@@ -146,19 +147,54 @@ peer.handle('get_favicon_url', (p) =>
 peer.handle('open_side_panel', (p) => chrome.sidePanel?.open?.(p || {}));
 peer.handle('write_clipboard', (p) => navigator.clipboard?.writeText?.(p?.text || ''));
 
+async function resolveAuditTarget(params) {
+  if (typeof params?.url === 'string' && params.url) {
+    try {
+      return new URL(params.url).hostname || params.url;
+    } catch {
+      return params.url;
+    }
+  }
+  if (params?.tabId != null) {
+    try {
+      const tab = await chrome.tabs.get(params.tabId);
+      if (tab?.url) return new URL(tab.url).hostname || `tab #${params.tabId}`;
+    } catch {}
+    return `tab #${params.tabId}`;
+  }
+  return '';
+}
+
+function handleMcpTool(name, handler) {
+  peer.handle(name, async (params) => {
+    const target = await resolveAuditTarget(params);
+    try {
+      const result = await handler(params);
+      recordToolCall({ tool: name, target, ok: true }).catch(() => {});
+      return result;
+    } catch (e) {
+      recordToolCall({ tool: name, target, ok: false, error: e?.message || String(e) }).catch(() => {});
+      throw e;
+    }
+  });
+}
+
 // MCP tool handlers served to the native host
-peer.handle('list_tabs', () => getAllTabs());
-peer.handle('read_tab', (p) => readTab(p.tabId, { toolsOnly: Boolean(p.toolsOnly) }));
-peer.handle('read_active_tab', (p) => readActiveTab({ toolsOnly: Boolean(p?.toolsOnly) }));
-peer.handle('get_cookies', (p) => getCookies(p.url));
-peer.handle('get_errors', (p) => getErrors(p.tabId));
-peer.handle('execute_script', (p) => executeScript(p.tabId, p.funcStr, p.args));
-peer.handle('execute_tab_tool', (p) => executeTabTool(p.tabId, p.toolsetId, p.toolName, p.args));
-peer.handle('execute_script_in_background', (p) => executeScriptInBackground(p.funcStr, p.args));
-peer.handle('get_local_storage', (p) => getLocalStorage(p.tabId));
-peer.handle('screenshot_tab', (p) => screenshotTab(p.tabId, p));
-peer.handle('debugger_send_command', (p) => debuggerSendCommand(p.tabId, p.method, p.params));
-peer.handle('debugger_detach', (p) => debuggerDetach(p.tabId));
+handleMcpTool('list_tabs', () => getAllTabs());
+handleMcpTool('read_tab', (p) => readTab(p.tabId, { toolsOnly: Boolean(p.toolsOnly) }));
+handleMcpTool('read_active_tab', (p) => readActiveTab({ toolsOnly: Boolean(p?.toolsOnly) }));
+handleMcpTool('get_cookies', (p) => getCookies(p.url));
+handleMcpTool('get_errors', (p) => getErrors(p.tabId));
+handleMcpTool('execute_script', (p) => executeScript(p.tabId, p.funcStr, p.args));
+handleMcpTool('execute_tab_tool', (p) => executeTabTool(p.tabId, p.toolsetId, p.toolName, p.args));
+handleMcpTool('execute_script_in_background', (p) => executeScriptInBackground(p.funcStr, p.args));
+handleMcpTool('get_local_storage', (p) => getLocalStorage(p.tabId));
+handleMcpTool('screenshot_tab', (p) => screenshotTab(p.tabId, p));
+handleMcpTool('debugger_send_command', async (p) => {
+  await assertTabAllowed(p.tabId);
+  return debuggerSendCommand(p.tabId, p.method, p.params);
+});
+handleMcpTool('debugger_detach', (p) => debuggerDetach(p.tabId));
 peer.handle('install_local_toolset', (p) => installLocalToolset(p.content, p.filename));
 
 function compareVersions(a, b) {

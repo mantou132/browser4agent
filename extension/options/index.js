@@ -3,6 +3,13 @@ import { Toast } from 'duoyun-ui/elements/toast';
 import { icons } from 'duoyun-ui/lib/icons';
 import { theme } from 'duoyun-ui/lib/theme';
 import { createForm } from 'duoyun-ui/patterns/form';
+import {
+  clearRecentToolCalls,
+  getBlockedDomains,
+  getRecentToolCalls,
+  normalizeDomainRules,
+  setBlockedDomains,
+} from '../shared/access-control.js';
 import { setPageI18n, t } from '../shared/i18n.js';
 import { loadToolset } from '../shared/loader.js';
 import { openExtensionPage } from '../shared/tabs.js';
@@ -27,6 +34,8 @@ const style = css`
 class AgentOptionsPageElement extends GemElement {
   #fileInputRef = createRef();
   #state = createState({
+    blockedDomainsText: '',
+    recentCalls: [],
     recommended: toolsets.keys().map((key) => {
       return {
         ...toolsets(key),
@@ -45,6 +54,28 @@ class AgentOptionsPageElement extends GemElement {
   @mounted()
   #boot = () => {
     initStore();
+    this.#loadSecurityData();
+  };
+
+  #loadSecurityData = async () => {
+    const [rules, recentCalls] = await Promise.all([getBlockedDomains(), getRecentToolCalls()]);
+    this.#state({ blockedDomainsText: rules.join('\n'), recentCalls });
+  };
+
+  #onBlockedDomainsChange = (e) => {
+    this.#state({ blockedDomainsText: e.detail });
+  };
+
+  #saveBlockedDomains = async () => {
+    const rules = normalizeDomainRules(this.#state.blockedDomainsText);
+    await setBlockedDomains(rules);
+    this.#state({ blockedDomainsText: rules.join('\n') });
+    Toast.open('success', t('blockedDomainsSaved'));
+  };
+
+  #clearRecentCalls = async () => {
+    await clearRecentToolCalls();
+    this.#state({ recentCalls: [] });
   };
 
   #openAdd = async () => {
@@ -193,6 +224,66 @@ class AgentOptionsPageElement extends GemElement {
               </div>
               <dy-use .element=${icons.right}></dy-use>
             </div>
+          </div>
+        </section>
+
+        <section>
+          <header class="mb-3">
+            <h2 class="m-0 text-sm font-semibold text-highlight">${t('blockedDomainsTitle')}</h2>
+            <p class="mt-1 mb-0 text-describe text-xs">${t('blockedDomainsDesc')}</p>
+          </header>
+          <div class="rounded-lg border border-border bg-white p-4 flex flex-col gap-3">
+            <dy-input
+              type="textarea"
+              class="w-full"
+              .rows=${4}
+              placeholder=${t('blockedDomainsPlaceholder')}
+              .value=${this.#state.blockedDomainsText}
+              @change=${this.#onBlockedDomainsChange}
+            ></dy-input>
+            <div class="flex justify-end">
+              <dy-button small @click=${this.#saveBlockedDomains}>${t('save')}</dy-button>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <header class="mb-3 flex items-center justify-between gap-2">
+            <div>
+              <h2 class="m-0 text-sm font-semibold text-highlight">${t('recentCallsTitle')}</h2>
+              <p class="mt-1 mb-0 text-describe text-xs">${t('recentCallsDesc')}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <dy-button small color="cancel" @click=${this.#loadSecurityData}>${t('refresh')}</dy-button>
+              <dy-button small color="cancel" v-if=${this.#state.recentCalls.length > 0} @click=${this.#clearRecentCalls}>
+                ${t('clear')}
+              </dy-button>
+            </div>
+          </header>
+          <div class="divide-y divide-border overflow-hidden rounded-lg border border-border bg-white">
+            ${
+              this.#state.recentCalls.length
+                ? this.#state.recentCalls.map(
+                    (entry) => html`
+                      <div class="flex items-center justify-between gap-3 px-4 py-2.5 text-xs">
+                        <div class="min-w-0 flex-1">
+                          <div class="flex items-center gap-2 min-w-0">
+                            <span class="font-medium text-highlight">${entry.tool}</span>
+                            <span v-if=${!!entry.target} class="truncate text-describe">${entry.target}</span>
+                            <dy-tag small color=${entry.ok ? 'positive' : 'negative'}>
+                              ${entry.ok ? t('callStatusOk') : t('callStatusError')}
+                            </dy-tag>
+                          </div>
+                          <div v-if=${!!entry.error} class="mt-0.5 truncate text-negative" title=${entry.error}>
+                            ${entry.error}
+                          </div>
+                        </div>
+                        <span class="shrink-0 text-describe">${new Date(entry.time).toLocaleTimeString()}</span>
+                      </div>
+                    `,
+                  )
+                : html`<dy-empty class="py-10" text=${t('emptyRecentCalls')}></dy-empty>`
+            }
           </div>
         </section>
       </main>

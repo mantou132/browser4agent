@@ -3,6 +3,7 @@ const keys = {
   toolsets: 'toolsets',
   toolStates: 'toolStates',
   likedToolsets: 'likedToolsets',
+  blockedDomains: 'security.blockedDomains.v1',
 };
 
 const values = Object.values(keys);

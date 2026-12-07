@@ -504,5 +504,38 @@
   },
   "copied": {
     "message": "已复制"
+  },
+  "blockedDomainsTitle": {
+    "message": "禁止访问的域名"
+  },
+  "blockedDomainsDesc": {
+    "message": "每行一条域名或 URLPattern（如 paypal.com、*.bank.com），命中时拒绝所有 Agent 读取与操作。"
+  },
+  "blockedDomainsPlaceholder": {
+    "message": "paypal.com\n*.1password.com"
+  },
+  "blockedDomainsSaved": {
+    "message": "已保存禁止访问的域名规则"
+  },
+  "save": {
+    "message": "保存"
+  },
+  "clear": {
+    "message": "清空"
+  },
+  "recentCallsTitle": {
+    "message": "近期工具调用"
+  },
+  "recentCallsDesc": {
+    "message": "仅保存在当前浏览器会话内存中（最多 50 条），不记录页面内容。"
+  },
+  "emptyRecentCalls": {
+    "message": "暂无调用记录"
+  },
+  "callStatusOk": {
+    "message": "成功"
+  },
+  "callStatusError": {
+    "message": "失败"
   }
 }

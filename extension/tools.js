@@ -1,5 +1,6 @@
 import { debuggerDetach, debuggerSendCommand, isDebuggerAttached } from './debugger.js';
 import { exec } from './execute-in-bg.js';
+import { assertUrlAllowed, getBlockedDomains, isUrlBlocked } from './shared/access-control.js';
 import { devtoolsOpenTabs } from './shared/devtools-tracker.js';
 import { getAvailableTabTools, getMatchingToolNames, getSubscribedTool, getToolConfig } from './shared/tool-store.js';
 
@@ -34,6 +35,7 @@ function scriptResult(results) {
 async function ensureTabLoaded(tabId) {
   let tab = await chrome.tabs.get(tabId);
   if (!tab) throw new Error(`Tab ${tabId} not found`);
+  await assertUrlAllowed(tab.url);
   if (tab.discarded) await chrome.tabs.reload(tabId);
   if (tab.discarded || tab.status === 'loading') {
     const { resolve, reject, promise } = Promise.withResolvers();
@@ -72,20 +74,26 @@ async function ensureTabLoaded(tabId) {
 
 export async function getAllTabs() {
   try {
-    const [{ toolsets, toolStates }, rawTabs] = await Promise.all([getToolConfig(), chrome.tabs.query({})]);
-    const tabs = rawTabs.map(({ id, title, url, active, lastAccessed, windowId, groupId }) => {
-      const tools = getMatchingToolNames(toolsets, toolStates, url);
-      return {
-        id,
-        windowId,
-        groupId,
-        title,
-        active,
-        url: url.slice(0, 1024),
-        lastAccessed: new Date(lastAccessed).toLocaleString(),
-        ...(tools.length ? { tools } : {}),
-      };
-    });
+    const [{ toolsets, toolStates }, blockedDomains, rawTabs] = await Promise.all([
+      getToolConfig(),
+      getBlockedDomains(),
+      chrome.tabs.query({}),
+    ]);
+    const tabs = rawTabs
+      .filter(({ url }) => !isUrlBlocked(url, blockedDomains))
+      .map(({ id, title, url, active, lastAccessed, windowId, groupId }) => {
+        const tools = getMatchingToolNames(toolsets, toolStates, url);
+        return {
+          id,
+          windowId,
+          groupId,
+          title,
+          active,
+          url: url.slice(0, 1024),
+          lastAccessed: new Date(lastAccessed).toLocaleString(),
+          ...(tools.length ? { tools } : {}),
+        };
+      });
     return { tabs };
   } catch (e) {
     throw new Error(`Failed to get tabs: ${e.message}`);
@@ -138,6 +146,7 @@ export async function readActiveTab({ toolsOnly = false } = {}) {
 
 export async function getCookies(url) {
   try {
+    await assertUrlAllowed(url);
     const cookies = (await chrome.cookies.getAll({ url, partitionKey: {} })).map(({ name, value, domain, path }) => ({
       name,
       value,
