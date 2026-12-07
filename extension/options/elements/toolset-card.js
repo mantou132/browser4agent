@@ -65,6 +65,7 @@ class OptionsToolsetCardElement extends GemElement {
     e.preventDefault();
     const toolset = this.toolset;
     const isCommunity = toolset.type === 'community';
+    const isLocal = toolset.type === 'local';
     const liked = isCommunity && isToolsetLiked(toolStore.likedToolsets, toolset.id);
     const items = [];
     if (isCommunity) {
@@ -74,9 +75,11 @@ class OptionsToolsetCardElement extends GemElement {
         items.push({ text: t('like'), handle: () => this.#like() });
       }
     }
-    items.push({ text: t('refresh'), handle: () => this.#refresh() });
-    if (toolset.type !== 'official') {
-      items.push({ text: t('autoUpdate'), selected: !!toolset.autoUpdate, handle: () => this.#toggleAutoUpdate() });
+    if (!isLocal) {
+      items.push({ text: t('refresh'), handle: () => this.#refresh() });
+      if (toolset.type !== 'official') {
+        items.push({ text: t('autoUpdate'), selected: !!toolset.autoUpdate, handle: () => this.#toggleAutoUpdate() });
+      }
     }
     items.push({ text: t('delete'), danger: true, handle: () => this.#remove(e) });
     ContextMenu.open(items, { activeElement: e.target, openLeft: true });
@@ -95,6 +98,7 @@ class OptionsToolsetCardElement extends GemElement {
     const isIconUrl = /^https?:\/\//.test(icon);
     const isOfficial = toolset.type === 'official';
     const isCustom = toolset.type === 'custom';
+    const isLocal = toolset.type === 'local';
     const toolsCount = toolset.tools?.length ?? 0;
     return html`
       <div class="flex items-center gap-3 px-4 py-3 transition hover:bg-slate-50">
@@ -103,7 +107,7 @@ class OptionsToolsetCardElement extends GemElement {
         <div class="flex-1 min-w-0">
           <dy-space size="small">
             <span class="font-semibold text-sm text-highlight">${toolset.name}</span>
-            <dy-tag small class="px-1.5 py-0.5" color=${isOfficial ? 'positive' : 'default'}>${isCustom ? t('custom') : isOfficial ? t('official') : t('community')}</dy-tag>
+            <dy-tag small class="px-1.5 py-0.5" color=${isOfficial ? 'positive' : 'default'}>${isLocal ? t('local') : isCustom ? t('custom') : isOfficial ? t('official') : t('community')}</dy-tag>
             <dy-tag small class="px-1.5 py-0.5" v-if=${toolset.autoUpdate}>${t('autoUpdate')}</dy-tag>
             <span class="text-xs text-describe">${t('toolCount', toolsCount)}</span>
           </dy-space>

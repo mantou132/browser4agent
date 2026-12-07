@@ -5,13 +5,15 @@ use std::{
 
 use anyhow::{Context, Result};
 use axum::{
+    Json,
     http::{HeaderMap, StatusCode, header},
     routing::post,
 };
 use rmcp::transport::streamable_http_server::{
     StreamableHttpService, session::local::LocalSessionManager,
 };
-use serde_json::json;
+use serde::Deserialize;
+use serde_json::{Value, json};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::{TcpListener, TcpStream},
@@ -20,7 +22,7 @@ use tokio::{
 };
 
 use crate::{
-    constant::{BIND_ADDRESS, MCP_PATH, YIELD_PATH},
+    constant::{BIND_ADDRESS, INSTALL_TOOLSET_PATH, MCP_PATH, YIELD_PATH},
     logger,
     mcp_server::{BrowserMcpServer, Capabilities, SharedCapabilities},
     native_messaging::read_native_message,
@@ -134,6 +136,7 @@ impl HostController {
             Default::default(),
         );
         let controller = self.clone();
+        let install_peer = self.peer.clone();
         axum::Router::new()
             .nest_service(MCP_PATH, service)
             .route(
@@ -142,6 +145,15 @@ impl HostController {
                     let controller = controller.clone();
                     async move { handle_yield(headers, controller).await }
                 }),
+            )
+            .route(
+                INSTALL_TOOLSET_PATH,
+                post(
+                    move |headers: HeaderMap, Json(req): Json<InstallToolsetRequest>| {
+                        let peer = install_peer.clone();
+                        async move { handle_install_toolset(headers, peer, req).await }
+                    },
+                ),
             )
     }
 
@@ -208,6 +220,44 @@ impl HostController {
             }
             let _ = active.task.await;
         }
+    }
+}
+
+#[derive(Deserialize)]
+struct InstallToolsetRequest {
+    filename: String,
+    content: String,
+}
+
+async fn handle_install_toolset(
+    headers: HeaderMap,
+    peer: Peer,
+    req: InstallToolsetRequest,
+) -> (StatusCode, Json<Value>) {
+    if headers.contains_key(header::ORIGIN) {
+        return (
+            StatusCode::FORBIDDEN,
+            Json(json!({ "error": "Cross-origin requests are not allowed" })),
+        );
+    }
+    match tokio::time::timeout(
+        Duration::from_secs(30),
+        peer.call(
+            "install_local_toolset",
+            json!({ "filename": req.filename, "content": req.content }),
+        ),
+    )
+    .await
+    {
+        Ok(Ok(result)) => (StatusCode::OK, Json(result)),
+        Ok(Err(err)) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": err.to_string() })),
+        ),
+        Err(_) => (
+            StatusCode::GATEWAY_TIMEOUT,
+            Json(json!({ "error": "Timeout waiting for browser extension" })),
+        ),
     }
 }
 

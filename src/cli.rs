@@ -13,10 +13,15 @@ use rmcp::{
     model::{CallToolRequestParams, ClientInfo, RawContent, Tool},
     transport::StreamableHttpClientTransport,
 };
+use serde_json::{Value, json};
+use tokio::{
+    io::{AsyncReadExt, AsyncWriteExt},
+    net::TcpStream,
+};
 
 use crate::{
     SetupChoice,
-    constant::{BIND_ADDRESS, MCP_PATH},
+    constant::{BIND_ADDRESS, INSTALL_TOOLSET_PATH, MCP_PATH},
     mcp_server::BrowserMcpServer,
 };
 
@@ -50,8 +55,13 @@ pub(crate) struct CliArgs {
 
     /// Run setup non-interactively: install the Native Messaging Host, then
     /// Skills, MCP settings, or nothing else.
-    #[arg(long, value_enum, value_name = "TARGET", conflicts_with_all = ["tool", "input", "stdin"])]
+    #[arg(long, value_enum, value_name = "TARGET", conflicts_with_all = ["tool", "input", "stdin", "install_toolset"])]
     pub(crate) setup: Option<SetupChoice>,
+
+    /// Install or update a local private toolset file (.json, .js, .ts) in the
+    /// active browser extension without publishing to the market.
+    #[arg(long, value_name = "PATH", conflicts_with_all = ["tool", "input", "stdin", "setup"])]
+    install_toolset: Option<PathBuf>,
 }
 
 pub(crate) fn parse(args: Vec<OsString>) -> Result<CliArgs> {
@@ -63,6 +73,9 @@ pub(crate) fn parse(args: Vec<OsString>) -> Result<CliArgs> {
 }
 
 pub(crate) async fn run(args: CliArgs) -> Result<()> {
+    if let Some(path) = args.install_toolset {
+        return install_local_toolset(&path).await;
+    }
     match (args.help, args.tool.as_deref()) {
         (true, None) => {
             CliArgs::command().print_help()?;
@@ -77,6 +90,67 @@ pub(crate) async fn run(args: CliArgs) -> Result<()> {
             bail!("--tool is required");
         }
     }
+}
+
+async fn install_local_toolset(path: &PathBuf) -> Result<()> {
+    let filename = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or_else(|| anyhow!("invalid toolset path: {}", path.display()))?;
+    let content = fs::read_to_string(path)
+        .with_context(|| format!("failed to read toolset file: {}", path.display()))?;
+
+    let body = serde_json::to_string(&json!({
+        "filename": filename,
+        "content": content,
+    }))?;
+    let mut stream = TcpStream::connect(BIND_ADDRESS).await.with_context(|| {
+        format!(
+            "failed to connect to running Native Host at http://{BIND_ADDRESS}. \
+             Make sure the browser extension is running"
+        )
+    })?;
+    let req = format!(
+        "POST {INSTALL_TOOLSET_PATH} HTTP/1.1\r\n\
+         Host: {BIND_ADDRESS}\r\n\
+         Content-Type: application/json\r\n\
+         Content-Length: {}\r\n\
+         Connection: close\r\n\r\n\
+         {body}",
+        body.len()
+    );
+    stream.write_all(req.as_bytes()).await?;
+
+    let mut raw = String::new();
+    stream.read_to_string(&mut raw).await?;
+    let (head, resp_body) = raw
+        .split_once("\r\n\r\n")
+        .ok_or_else(|| anyhow!("invalid HTTP response from Native Host"))?;
+    let status_ok = head
+        .lines()
+        .next()
+        .is_some_and(|line| line.contains(" 200 "));
+    let json: Value = serde_json::from_str(resp_body.trim()).unwrap_or(Value::Null);
+    if !status_ok {
+        let msg = json
+            .get("error")
+            .and_then(Value::as_str)
+            .unwrap_or(resp_body.trim());
+        bail!("failed to install toolset: {msg}");
+    }
+
+    let name = json
+        .get("name")
+        .and_then(Value::as_str)
+        .unwrap_or(filename);
+    let count = json.get("toolCount").and_then(Value::as_u64).unwrap_or(0);
+    let action = if json.get("updated").and_then(Value::as_bool) == Some(true) {
+        "Updated"
+    } else {
+        "Installed"
+    };
+    println!("{action} local toolset \"{name}\" ({count} tools)");
+    Ok(())
 }
 
 async fn call_tool(name: &str, inline: Option<&str>, from_stdin: bool) -> Result<()> {

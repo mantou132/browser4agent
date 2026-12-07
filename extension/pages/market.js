@@ -3,7 +3,7 @@ import { Toast } from 'duoyun-ui/elements/toast';
 import { icons } from 'duoyun-ui/lib/icons';
 import { createForm } from 'duoyun-ui/patterns/form';
 import { setPageI18n, t } from '../shared/i18n.js';
-import { installToolset, loadToolset } from '../shared/loader.js';
+import { installToolset, loadToolset, parseRawToolsetContent } from '../shared/loader.js';
 import { MARKET_API, marketApi } from '../shared/market-api.js';
 import { openExtensionPage } from '../shared/tabs.js';
 import { addToolset, initStore, toolStore } from '../shared/tool-store.js';
@@ -96,15 +96,7 @@ class AgentMarketPageElement extends GemElement {
   #onDrop = async (evt, handle = this.#publishToolset) => {
     const file = evt.detail[0];
     if (!file) return;
-    const content = await file.text();
-    let toolset;
-    if (file.name.endsWith('.json')) {
-      const data = JSON.parse(content);
-      toolset = Array.isArray(data) ? { tools: data } : data;
-    } else {
-      toolset = await marketApi.post('/api/toolsets/parse', { content, filename: file.name });
-    }
-    handle(toolset);
+    handle(await parseRawToolsetContent(await file.text(), file.name));
   };
 
   #onDropUpdate = (evt, target) => {

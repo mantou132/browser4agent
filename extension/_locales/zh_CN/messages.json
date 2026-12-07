@@ -466,5 +466,11 @@
   },
   "setupGuide": {
     "message": "安装引导"
+  },
+  "local": {
+    "message": "本地"
+  },
+  "importLocalFile": {
+    "message": "导入本地文件"
   }
 }

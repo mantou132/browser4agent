@@ -31,22 +31,40 @@ function serializeToolset(data) {
   };
 }
 
+function isJsTsFilename(name) {
+  return /\.(?:[cm]?[jt]s)$/i.test(name || '');
+}
+
 function isJsTsUrl(url) {
-  return /\.(?:[cm]?[jt]s)$/i.test(new URL(url).pathname);
+  return isJsTsFilename(new URL(url).pathname);
 }
 
 function isJsTsContentType(contentType) {
   return /javascript|typescript/i.test(contentType);
 }
 
-async function parseToolsetContent(content) {
-  return marketApi.post('/api/toolsets/parse', { content, filename: 'toolset.ts' });
+async function parseToolsetContent(content, filename = 'toolset.ts') {
+  return marketApi.post('/api/toolsets/parse', { content, filename });
 }
 
-function parseToolsetData(data, fallbackUrl) {
+function parseToolsetData(data, fallbackName) {
   if (!Array.isArray(data.tools) || !data.tools.length) throw new Error(t('toolsetNoTools'));
-  if (!data.name) data.name = new URL(fallbackUrl).hostname;
+  if (!data.name) data.name = fallbackName;
   return { meta: serializeToolset(data), tools: data.tools.map(serializeTool) };
+}
+
+export async function parseRawToolsetContent(content, filename = 'toolset.json') {
+  if (isJsTsFilename(filename)) {
+    return parseToolsetContent(content, filename);
+  }
+  const data = JSON.parse(content);
+  return Array.isArray(data) ? { tools: data } : data;
+}
+
+export async function loadToolsetContent(content, filename = 'toolset.json') {
+  const data = await parseRawToolsetContent(content, filename);
+  const fallbackName = filename.replace(/\.[^.]+$/, '') || 'local-toolset';
+  return parseToolsetData(data, fallbackName);
 }
 
 export async function loadToolset(url) {
@@ -57,11 +75,11 @@ export async function loadToolset(url) {
   const useParser = isJsTsUrl(url) || isJsTsContentType(contentType);
   const data = useParser ? await parseToolsetContent(await res.text()) : await res.json();
 
-  return parseToolsetData(data, url);
+  return parseToolsetData(data, new URL(url).hostname);
 }
 
 export async function installToolset(url) {
   const res = await fetch(`${url.replace(/\/$/, '')}/install`, { method: 'POST', credentials: 'omit' });
   if (!res.ok) throw new Error(t('toolsetLoadFailed', res.status));
-  return parseToolsetData(await res.json(), url);
+  return parseToolsetData(await res.json(), new URL(url).hostname);
 }

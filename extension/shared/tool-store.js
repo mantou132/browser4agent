@@ -1,4 +1,5 @@
 import { createStore } from '@mantou/gem/lib/store';
+import { loadToolsetContent } from './loader.js';
 import { marketApi } from './market-api.js';
 import { localStorageKeys } from './storage-keys.js';
 import { isToolEnabled as isToolEnabledFromState, isToolsetLiked, toolKey } from './toolsets.js';
@@ -45,11 +46,21 @@ export async function persist(patch) {
 }
 
 export async function addToolset(toolset) {
-  const existing = toolStore.toolsets.findIndex((t) => t.id === toolset.id);
-  const next = toolStore.toolsets.slice();
-  if (existing >= 0) next[existing] = { ...next[existing], ...toolset };
+  const { toolsets } = await getToolConfig();
+  const next = toolsets.slice();
+  const existing = next.findIndex((t) => t.id === toolset.id);
+  const updated = existing >= 0;
+  if (updated) next[existing] = { ...next[existing], ...toolset };
   else next.push(toolset);
   await persist({ toolsets: next });
+  return { updated };
+}
+
+export async function installLocalToolset(content, filename) {
+  const { meta, tools } = await loadToolsetContent(content, filename);
+  const id = `local:${meta.name}`;
+  const { updated } = await addToolset({ ...meta, id, url: '', type: 'local', enabled: true, tools });
+  return { id, name: meta.name, toolCount: tools.length, updated };
 }
 
 export async function removeToolset(id) {

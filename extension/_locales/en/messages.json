@@ -466,5 +466,11 @@
   },
   "setupGuide": {
     "message": "Setup guide"
+  },
+  "local": {
+    "message": "Local"
+  },
+  "importLocalFile": {
+    "message": "Import File"
   }
 }

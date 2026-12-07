@@ -6,7 +6,7 @@ import { createForm } from 'duoyun-ui/patterns/form';
 import { setPageI18n, t } from '../shared/i18n.js';
 import { loadToolset } from '../shared/loader.js';
 import { openExtensionPage } from '../shared/tabs.js';
-import { addToolset, initStore, toolStore } from '../shared/tool-store.js';
+import { addToolset, initStore, installLocalToolset, toolStore } from '../shared/tool-store.js';
 import { getToolsetId } from '../shared/toolsets.js';
 
 const toolsets = require.context('../public/toolsets', false, /\.json$/);
@@ -25,6 +25,7 @@ const style = css`
 @connectStore(toolStore)
 @adoptedStyle(style)
 class AgentOptionsPageElement extends GemElement {
+  #fileInputRef = createRef();
   #state = createState({
     recommended: toolsets.keys().map((key) => {
       return {
@@ -94,6 +95,34 @@ class AgentOptionsPageElement extends GemElement {
     await openExtensionPage('pages/market.html');
   };
 
+  #openImport = () => {
+    this.#fileInputRef.value?.click();
+  };
+
+  #onFileChange = async (e) => {
+    const input = e.target;
+    const files = [...(input.files || [])];
+    input.value = '';
+    for (const file of files) {
+      await this.#importFile(file);
+    }
+  };
+
+  #onDrop = async (e) => {
+    for (const file of e.detail || []) {
+      await this.#importFile(file);
+    }
+  };
+
+  #importFile = async (file) => {
+    try {
+      const { name, toolCount, updated } = await installLocalToolset(await file.text(), file.name);
+      Toast.open('success', t(updated ? 'refreshedToolset' : 'addedToolset', [name, toolCount]));
+    } catch (e) {
+      Toast.open('error', e?.message || String(e));
+    }
+  };
+
   @template()
   #content = () => {
     const { toolsets } = toolStore;
@@ -105,7 +134,15 @@ class AgentOptionsPageElement extends GemElement {
           <img src=${icon} class="size-7 rounded-md" alt="Browser for AI Agent" />
           <h1 class="m-0 flex-1 text-base font-semibold text-highlight">${t('optionsTitle')}</h1>
           <dy-button small color="cancel" .icon=${icons.right} @click=${this.#openMarket}>${t('openMarket')}</dy-button>
+          <dy-button small color="cancel" @click=${this.#openImport}>${t('importLocalFile')}</dy-button>
           <dy-button small .icon=${icons.add} @click=${this.#openAdd}>${t('subscribeUrl')}</dy-button>
+          <input
+            ${this.#fileInputRef}
+            type="file"
+            accept=".json,.js,.ts,.mjs,.cjs"
+            class="hidden"
+            @change=${this.#onFileChange}
+          />
         </div>
       </header>
       <main class="mx-auto flex w-full max-w-[52rem] flex-col gap-8 px-5 py-8">
@@ -114,17 +151,23 @@ class AgentOptionsPageElement extends GemElement {
             <h2 class="m-0 text-sm font-semibold text-highlight">${t('myToolsets')}</h2>
             <p class="mt-1 mb-0 text-describe text-xs">${t('myToolsetsDesc')}</p>
           </header>
-          <div class="divide-y divide-border overflow-hidden rounded-lg border border-border bg-white">
-            ${
-              toolsets.length
-                ? repeat(
-                    toolsets,
-                    (t) => t.id,
-                    (t) => html`<options-toolset-card .toolset=${t}></options-toolset-card>`,
-                  )
-                : html`<dy-empty class="py-12" text=${t('emptySubscribedToolsets')}></dy-empty>`
-            }
-          </div>
+          <dy-drop-area
+            accept=".js,.ts,.mjs,.cjs,.json,application/json,text/javascript,text/typescript"
+            @change=${this.#onDrop}
+            tip=""
+          >
+            <div class="divide-y divide-border overflow-hidden rounded-lg border border-border bg-white">
+              ${
+                toolsets.length
+                  ? repeat(
+                      toolsets,
+                      (t) => t.id,
+                      (t) => html`<options-toolset-card .toolset=${t}></options-toolset-card>`,
+                    )
+                  : html`<dy-empty class="py-12" text=${t('emptySubscribedToolsets')}></dy-empty>`
+              }
+            </div>
+          </dy-drop-area>
         </section>
 
         <section>

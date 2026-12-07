@@ -4,7 +4,7 @@ import { t } from './shared/i18n.js';
 import { loadToolset } from './shared/loader.js';
 import { ensureAuthToken } from './shared/market-api.js';
 import { RpcPeer } from './shared/rpc.js';
-import { getToolConfig, persist } from './shared/tool-store.js';
+import { getToolConfig, installLocalToolset, persist } from './shared/tool-store.js';
 import { getToolsetId } from './shared/toolsets.js';
 import {
   executeScript,
@@ -158,6 +158,7 @@ peer.handle('get_local_storage', (p) => getLocalStorage(p.tabId));
 peer.handle('screenshot_tab', (p) => screenshotTab(p.tabId, p));
 peer.handle('debugger_send_command', (p) => debuggerSendCommand(p.tabId, p.method, p.params));
 peer.handle('debugger_detach', (p) => debuggerDetach(p.tabId));
+peer.handle('install_local_toolset', (p) => installLocalToolset(p.content, p.filename));
 
 function compareVersions(a, b) {
   const pa = a.split('.').map(Number);

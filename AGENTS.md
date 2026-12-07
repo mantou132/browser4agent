@@ -26,7 +26,7 @@
   1. `src/native_host.rs` 负责本地消息循环和 MCP HTTP 服务，支持 Active / Standby 双状态：首个绑定 `127.0.0.1:39271` 的实例为 Active，其余实例以 Standby 常驻并通过 `POST /yield`（拒绝带 `Origin` 头）+ `takeover` RPC 显式接管，原 Active 退出后 Standby 约 5 秒内自动接管；连接后发送的 `connected` 通知携带 `version`（`CARGO_PKG_VERSION`）与 `active`，状态变更时推送 `status` 通知。`extension/background.js` 的 `syncHostAction` 据此检查 `MIN_HOST_VERSION` 兼容性（不兼容显示 `!` 徽标）并以彩色/灰阶图标区分激活与待机/未连接；扩展收到 `connected` 后回发 `capabilities` 通知（浏览器内核、debugger 可用性）
   2. `src/mcp_server.rs` MCP 服务端；按上报能力过滤工具列表（`CHROMIUM_ONLY_TOOLS`，能力未上报视为不可用）
 6. CLI 模式：
-  1. `src/cli.rs` 解析 `--tool` / `--input`（或 stdin JSON）
+  1. `src/cli.rs` 解析 `--tool` / `--input`（或 stdin JSON），以及 `--install-toolset <path>`（本地私有工具集安装/更新，经 `POST /toolsets/install` 转发到扩展 `install_local_toolset`）
   2. 转发单次工具调用到后台 MCP HTTP 服务 `127.0.0.1:39271/mcp`，打印结果后退出
 
 ## 目录职责
