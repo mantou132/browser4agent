@@ -452,9 +452,6 @@
   "hostStandbyDesc": {
     "message": "Another browser or profile is active"
   },
-  "hostDisconnectedDesc": {
-    "message": "Native Messaging Host not connected"
-  },
   "takeOver": {
     "message": "Take over"
   },
@@ -463,9 +460,6 @@
   },
   "takeOverFailed": {
     "message": "Failed to take over"
-  },
-  "setupGuide": {
-    "message": "Setup guide"
   },
   "local": {
     "message": "Local"

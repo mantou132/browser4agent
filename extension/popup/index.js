@@ -1,3 +1,4 @@
+import { Toast } from 'duoyun-ui/elements/toast';
 import { openExtensionPage } from '@/shared/tabs.js';
 import { setPageI18n, t } from '../shared/i18n.js';
 import { initStore, isToolEnabled, setToolEnabled, toolStore } from '../shared/tool-store.js';
@@ -52,11 +53,6 @@ class AgentPopupPageElement extends GemElement {
     window.close();
   };
 
-  #openWelcome = async () => {
-    await openExtensionPage('pages/welcome.html');
-    window.close();
-  };
-
   #takeover = async () => {
     if (this.#s.takingOver) return;
     this.#s({ takingOver: true, takeoverError: '' });
@@ -104,7 +100,11 @@ class AgentPopupPageElement extends GemElement {
         },
       },
     });
-    if (res?.ok) window.close();
+    if (res?.ok) {
+      window.close();
+    } else if (res?.error) {
+      Toast.open('error', res.error);
+    }
   };
 
   #matched() {
@@ -217,16 +217,6 @@ class AgentPopupPageElement extends GemElement {
           >
             ${this.#s.takingOver ? t('takingOver') : t('takeOver')}
           </dy-button>
-        </div>
-
-        <div
-          v-if=${this.#s.hostStatus === 'disconnected'}
-          class="flex items-center justify-between gap-2 py-2 px-3.5 bg-bg-light border-b border-border"
-        >
-          <span class="text-xs text-describe truncate">${t('hostDisconnectedDesc')}</span>
-          <dy-action-text class="text-xs text-primary shrink-0" @click=${this.#openWelcome}>
-            ${t('setupGuide')}
-          </dy-action-text>
         </div>
 
         <div class="pt-3 pb-2 px-3.5 border-b border-border">
