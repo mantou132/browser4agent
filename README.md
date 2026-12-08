@@ -60,32 +60,33 @@ The MCP connection and CLI Skill are two ways for an agent to reach the same loc
 ## Install
 
 1. Install the extension from your browser's store ([Chrome](https://chromewebstore.google.com/detail/cddjomjjojijahpjngcfebapepdecaff) · [Edge](https://microsoftedge.microsoft.com/addons/detail/kgofhkkibnooojbchfppjblmajdcboib) · [Firefox](https://addons.mozilla.org/firefox/addon/browser4agent@xianqiao.wang)).
-2. Open the welcome page and follow the setup guide to install the Native Host.
-3. Optionally configure MCP or install the CLI Skill for your agent.
+2. Install the Native Host / CLI and run `browser4agent` once to register it (the welcome page opened after installing the extension also walks through this):
 
-**macOS / Linux (Homebrew):**
+   **macOS / Linux (Homebrew):**
 
-```bash
-brew install mantou132/tap/browser4agent
-browser4agent
-```
+   ```bash
+   brew install mantou132/tap/browser4agent
+   browser4agent
+   ```
 
-**Windows (WinGet):**
+   **Windows (WinGet):**
 
-```powershell
-winget install --id Mantou.Browser4Agent --exact
-browser4agent
-```
+   ```powershell
+   winget install --id Mantou.Browser4Agent --exact
+   browser4agent
+   ```
 
-Or with Scoop:
+   Or with Scoop:
 
-```powershell
-scoop bucket add mantou132 https://github.com/mantou132/scoop-bucket
-scoop install browser4agent
-browser4agent
-```
+   ```powershell
+   scoop bucket add mantou132 https://github.com/mantou132/scoop-bucket
+   scoop install browser4agent
+   browser4agent
+   ```
 
-> The binaries are not code-signed. If you download one directly on macOS and Gatekeeper blocks it, run `xattr -d com.apple.quarantine ./browser4agent` first.
+   > The binaries are not code-signed. If you download one directly on macOS and Gatekeeper blocks it, run `xattr -d com.apple.quarantine ./browser4agent` first.
+
+3. In the setup prompt, optionally configure MCP or install the CLI Skill for your agent.
 
 <details>
 <summary>Manual extension install and troubleshooting notes</summary>

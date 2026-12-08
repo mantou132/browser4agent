@@ -24,30 +24,29 @@
 ## 安装
 
 1. 在浏览器商店安装扩展（[Chrome](https://chromewebstore.google.com/detail/cddjomjjojijahpjngcfebapepdecaff) · [Edge](https://microsoftedge.microsoft.com/addons/detail/kgofhkkibnooojbchfppjblmajdcboib) · [Firefox](https://addons.mozilla.org/firefox/addon/browser4agent@xianqiao.wang)）。
-2. 安装完会自动打开欢迎页，引导你完成：
-   - 下载并注册 **Native Host**；
-   - 可选：为检测到的 Codex、Claude Code、VS Code、Cursor、Zed、Antigravity 配置 **MCP**；
-   - 可选：为上述 Agent 安装 **Skill**。
+2. 安装 **Native Host / CLI** 并运行 `browser4agent` 完成注册（装完扩展后自动打开的欢迎页也会引导这一步）：
 
-macOS（Apple Silicon 和 Intel）和 Linux 推荐用 Homebrew 安装 Native Host，装完运行一次进入安装向导：
+   macOS（Apple Silicon 和 Intel）和 Linux 推荐用 Homebrew：
 
-```bash
-brew install mantou132/tap/browser4agent && browser4agent
-```
+   ```bash
+   brew install mantou132/tap/browser4agent && browser4agent
+   ```
 
-Windows 推荐用 WinGet：
+   Windows 推荐用 WinGet：
 
-```powershell
-winget install --id Mantou.Browser4Agent --exact; browser4agent
-```
+   ```powershell
+   winget install --id Mantou.Browser4Agent --exact; browser4agent
+   ```
 
-也可以用 Scoop：
+   也可以用 Scoop：
 
-```powershell
-scoop bucket add mantou132 https://github.com/mantou132/scoop-bucket; scoop install browser4agent; browser4agent
-```
+   ```powershell
+   scoop bucket add mantou132 https://github.com/mantou132/scoop-bucket; scoop install browser4agent; browser4agent
+   ```
 
-> 二进制没有代码签名。在 macOS 上直接下载的版本如果被 Gatekeeper 拦截，先运行 `xattr -d com.apple.quarantine ./browser4agent`。
+   > 二进制没有代码签名。在 macOS 上直接下载的版本如果被 Gatekeeper 拦截，先运行 `xattr -d com.apple.quarantine ./browser4agent`。
+
+3. 在向导中按需为检测到的 Codex、Claude Code、VS Code、Cursor、Zed、Antigravity 安装 **Skill** 或配置 **MCP**。
 
 > **注意**：同一时间只有一个浏览器或配置文件处于激活状态（监听 `127.0.0.1:39271`），其他已打开的浏览器会保持待机并显示灰阶图标。无需关闭当前浏览器，在目标浏览器的扩展弹窗中点击 **「接管」** 即可一键切换控制权。
 
