@@ -29,11 +29,25 @@ const COMMON_TOOLSET_URL = chrome.runtime.getURL('toolsets/common.json');
 // native hosts don't have; hosts below this version get flagged incompatible.
 const MIN_HOST_VERSION = '0.3.0';
 
+const { promise: initialConnectPromise, resolve: resolveInitialConnect } = Promise.withResolvers();
+
+function waitForInitialConnect(timeoutMs = 1500) {
+  let timer;
+  return Promise.race([
+    initialConnectPromise,
+    new Promise((resolve) => {
+      timer = setTimeout(() => resolve(false), timeoutMs);
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
 chrome.runtime.onInstalled.addListener((details) => {
   ensureAuthToken();
   if (details.reason === 'install') {
     subscribeCommonToolset().catch((e) => console.error('Failed to subscribe common toolset:', e));
-    chrome.tabs.create({ url: WELCOME_URL });
+    waitForInitialConnect().then((connected) => {
+      if (!connected) chrome.tabs.create({ url: WELCOME_URL });
+    });
   }
   if (details.reason === 'update') {
     refreshToolsets((t) => t.type === 'official');
@@ -279,6 +293,7 @@ async function reportCapabilities() {
 
 peer.onNotify('connected', (params) => {
   console.log('Connected to native host:', NATIVE_HOST_NAME);
+  resolveInitialConnect(true);
   const version = params?.version;
   hostCompatible = typeof version === 'string' && compareVersions(version, MIN_HOST_VERSION) >= 0;
   // Older hosts omit `active`; treat them as active for backward compatibility.
@@ -408,12 +423,14 @@ function connectNativeHost() {
       port = null;
       hostStatus = 'disconnected';
       hostCompatible = true;
+      resolveInitialConnect(false);
       syncHostAction().catch((e) => console.error('Failed to sync host status:', e));
     });
   } catch (e) {
     console.error('Failed to connect to native host:', e);
     port = null;
     hostStatus = 'disconnected';
+    resolveInitialConnect(false);
     syncHostAction().catch((err) => console.error('Failed to sync host status:', err));
   }
 }
