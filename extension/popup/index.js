@@ -53,6 +53,13 @@ class AgentPopupPageElement extends GemElement {
     window.close();
   };
 
+  #copyTabId = async () => {
+    const tabId = this.#s.tab?.id;
+    if (tabId == null) return;
+    await navigator.clipboard.writeText(String(tabId));
+    Toast.open('success', t('copied'));
+  };
+
   #takeover = async () => {
     if (this.#s.takingOver) return;
     this.#s({ takingOver: true, takeoverError: '' });
@@ -176,6 +183,7 @@ class AgentPopupPageElement extends GemElement {
     const enabledCount = matched.filter((m) => isToolEnabled(m.toolsetId, m.tool.name)).length + webmcpItems.length;
     const hasAnyTools = matched.length > 0 || webmcpItems.length > 0;
     const url = this.#s.tab?.url || '';
+    const tabId = this.#s.tab?.id;
     const isActive = this.#s.hostStatus === 'active';
 
     return html`
@@ -226,6 +234,15 @@ class AgentPopupPageElement extends GemElement {
               <span>🔗</span>
               <span class="truncate">${url || t('noUrl')}</span>
             </div>
+            <button
+              v-if=${tabId != null}
+              type="button"
+              class="shrink-0 font-mono text-xs text-describe hover:text-highlight bg-bg-light hover:bg-bg-hover border border-border rounded-sm px-1.5 py-0.5 cursor-pointer"
+              title=${`${t('copy')} Tab ID: ${tabId}`}
+              @click=${this.#copyTabId}
+            >
+              #${tabId}
+            </button>
           </div>
           <div class="text-xs text-neutral mt-1 truncate">${t('availableToolsDesc')}</div>
         </div>
