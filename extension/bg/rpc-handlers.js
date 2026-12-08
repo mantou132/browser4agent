@@ -1,0 +1,95 @@
+import { debuggerDetach, debuggerSendCommand } from '../debugger.js';
+import { assertTabAllowed, recordToolCall } from '../shared/access-control.js';
+import { installLocalToolset } from '../shared/tool-store.js';
+import {
+  executeScript,
+  executeScriptInBackground,
+  executeTabTool,
+  getAllTabs,
+  getCookies,
+  getErrors,
+  getLocalStorage,
+  readActiveTab,
+  readTab,
+  screenshotTab,
+} from '../tools.js';
+import { touchTab } from './tab-limit.js';
+
+async function resolveAuditTarget(params) {
+  if (typeof params?.url === 'string' && params.url) {
+    try {
+      return new URL(params.url).hostname || params.url;
+    } catch {
+      return params.url;
+    }
+  }
+  if (params?.tabId != null) {
+    try {
+      const tab = await chrome.tabs.get(params.tabId);
+      if (tab?.url) return new URL(tab.url).hostname || `tab #${params.tabId}`;
+    } catch {}
+    return `tab #${params.tabId}`;
+  }
+  return '';
+}
+
+export function registerRpcHandlers(peer) {
+  // chrome.* API handlers served to the native host
+  peer.handle('get_notifications', () => chrome.notifications.getAll());
+  peer.handle('query_tab_groups', (p) => chrome.tabGroups.query(p.query || {}));
+  peer.handle('search_downloads', (p) => chrome.downloads.search(p.query || {}));
+  peer.handle('search_history', (p) => chrome.history.search(p.query || { text: '' }));
+  peer.handle('search_bookmarks', (p) => chrome.bookmarks.search(p.query || ''));
+  peer.handle('get_top_sites', () => chrome.topSites.get());
+  peer.handle('get_browsing_data_settings', () => chrome.browsingData.settings());
+  peer.handle('get_recently_closed_sessions', (p) => chrome.sessions.getRecentlyClosed(p.filter || {}));
+  peer.handle('get_web_navigation_frames', (p) => chrome.webNavigation.getAllFrames({ tabId: p.tabId }));
+  peer.handle('flush_web_request_cache', async () => {
+    await chrome.webRequest.handlerBehaviorChanged();
+    return true;
+  });
+  peer.handle('search_web', async (p) => {
+    await chrome.search.query(p.query || { text: 'browser4agent', disposition: 'NEW_TAB' });
+    return true;
+  });
+  peer.handle('has_offscreen_document', () => chrome.offscreen.hasDocument());
+  peer.handle('save_page_as_mhtml', (p) => chrome.pageCapture.saveAsMHTML({ tabId: p.tabId }));
+  peer.handle('get_favicon_url', (p) =>
+    chrome.runtime.getURL(`/_favicon/?pageUrl=${encodeURIComponent(p.pageUrl)}&size=${p.size}`),
+  );
+  peer.handle('open_side_panel', (p) => chrome.sidePanel?.open?.(p || {}));
+  peer.handle('write_clipboard', (p) => navigator.clipboard?.writeText?.(p?.text || ''));
+
+  const handleMcpTool = (name, handler) => {
+    peer.handle(name, async (params) => {
+      touchTab(params?.tabId);
+      const target = await resolveAuditTarget(params);
+      try {
+        const result = await handler(params);
+        recordToolCall({ tool: name, target, ok: true }).catch(() => {});
+        return result;
+      } catch (e) {
+        recordToolCall({ tool: name, target, ok: false, error: e?.message || String(e) }).catch(() => {});
+        throw e;
+      }
+    });
+  };
+
+  // MCP tool handlers served to the native host
+  handleMcpTool('list_tabs', () => getAllTabs());
+  handleMcpTool('read_tab', (p) => readTab(p.tabId, { toolsOnly: Boolean(p.toolsOnly) }));
+  handleMcpTool('read_active_tab', (p) => readActiveTab({ toolsOnly: Boolean(p?.toolsOnly) }));
+  handleMcpTool('get_cookies', (p) => getCookies(p.url));
+  handleMcpTool('get_errors', (p) => getErrors(p.tabId));
+  handleMcpTool('execute_script', (p) => executeScript(p.tabId, p.funcStr, p.args));
+  handleMcpTool('execute_tab_tool', (p) => executeTabTool(p.tabId, p.toolsetId, p.toolName, p.args));
+  handleMcpTool('execute_script_in_background', (p) => executeScriptInBackground(p.funcStr, p.args));
+  handleMcpTool('get_local_storage', (p) => getLocalStorage(p.tabId));
+  handleMcpTool('screenshot_tab', (p) => screenshotTab(p.tabId, p));
+  handleMcpTool('debugger_send_command', async (p) => {
+    await assertTabAllowed(p.tabId);
+    return debuggerSendCommand(p.tabId, p.method, p.params);
+  });
+  handleMcpTool('debugger_detach', (p) => debuggerDetach(p.tabId));
+  peer.handle('install_local_toolset', (p) => installLocalToolset(p.content, p.filename));
+}

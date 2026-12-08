@@ -31,6 +31,7 @@
 
 ## 目录职责
 
+- `extension/bg/`：扩展后台子模块（Native Host 连接与状态栏图标、RPC 处理器注册、标签页 LRU 上限、工具集自动更新、Tool Runner 注入），由 `extension/background.js` 组装
 - `extension/pages/`：欢迎页（welcome）、市场页（market）等独立页面
 - `extension/devtools/`：DevTools 页面入口，维护 `devtools-alive` 连接以支持 `read_tab` 探测 DevTools 开启状态
 - `extension/options/`：扩展设置页

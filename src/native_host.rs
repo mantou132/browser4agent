@@ -284,6 +284,13 @@ async fn request_yield(addr: &str) {
     let _ = tokio::time::timeout(Duration::from_secs(1), stream.read(&mut buf)).await;
 }
 
+fn max_tabs_from_env() -> Option<usize> {
+    std::env::var("B4A_MAX_TABS")
+        .ok()
+        .and_then(|v| v.trim().parse::<usize>().ok())
+        .filter(|&n| n > 0)
+}
+
 pub async fn run() -> Result<()> {
     logger::init().context("cannot initialize logging")?;
 
@@ -311,16 +318,19 @@ pub async fn run() -> Result<()> {
     }
 
     let active = controller.try_activate(false, false).await;
+    let max_tabs = max_tabs_from_env();
     peer.notify(
         "connected",
         json!({
             "version": env!("CARGO_PKG_VERSION"),
             "active": active,
+            "maxTabs": max_tabs,
         }),
     );
     tracing::info!(
-        "Connected to browser extension (mode: {})",
-        if active { "active" } else { "standby" }
+        "Connected to browser extension (mode: {}, max_tabs: {:?})",
+        if active { "active" } else { "standby" },
+        max_tabs
     );
 
     // Auto-failover: if the active browser exits, a standby host claims the port.
