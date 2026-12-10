@@ -5,7 +5,7 @@ const NATIVE_HOST_NAME = 'browser4agent';
 // Raise when the extension starts relying on host capabilities that older
 // native hosts don't have; hosts below this version get flagged incompatible.
 const MIN_HOST_VERSION = '0.3.0';
-const ACTIVE_ICON_PATH = `/${chrome.runtime.getManifest().icons['128'].replace(/^\/+/, '')}`;
+const ACTIVE_ICON_URL = chrome.runtime.getURL(chrome.runtime.getManifest().icons['128']);
 const RECONNECT_ALARM = 'native-host-reconnect';
 
 let port = null;
@@ -33,7 +33,7 @@ function compareVersions(a, b) {
 
 async function getInactiveIconData() {
   if (!inactiveIconData) {
-    const res = await fetch(chrome.runtime.getURL(ACTIVE_ICON_PATH));
+    const res = await fetch(ACTIVE_ICON_URL);
     const bitmap = await createImageBitmap(await res.blob());
     const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
     const ctx = canvas.getContext('2d');
@@ -59,7 +59,7 @@ async function syncHostAction() {
 
   try {
     if (hostStatus === 'active') {
-      await chrome.action.setIcon({ path: { 128: ACTIVE_ICON_PATH } });
+      await chrome.action.setIcon({ path: { 128: ACTIVE_ICON_URL } });
     } else {
       await chrome.action.setIcon({ imageData: { 128: await getInactiveIconData() } });
     }
