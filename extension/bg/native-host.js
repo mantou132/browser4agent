@@ -12,6 +12,7 @@ let port = null;
 let hostStatus = 'disconnected';
 let hostCompatible = true;
 let inactiveIconData = null;
+let onDisconnectedCallback = null;
 
 const { promise: initialConnectPromise, resolve: resolveInitialConnect } = Promise.withResolvers();
 
@@ -106,6 +107,7 @@ function connectNativeHost() {
       const error = chrome.runtime.lastError;
       console.error('Native host disconnected:', error?.message || 'unknown error');
       peer.rejectAll(new Error(error?.message || 'Native host disconnected'));
+      onDisconnectedCallback?.();
       port = null;
       hostStatus = 'disconnected';
       hostCompatible = true;
@@ -156,7 +158,8 @@ export async function takeoverHost() {
   }
 }
 
-export function setupNativeHost({ onConnected } = {}) {
+export function setupNativeHost({ onConnected, onDisconnected } = {}) {
+  onDisconnectedCallback = onDisconnected ?? null;
   peer.onNotify('connected', (params) => {
     console.log('Connected to native host:', NATIVE_HOST_NAME);
     resolveInitialConnect(true);

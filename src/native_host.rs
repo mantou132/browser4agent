@@ -6,8 +6,9 @@ use std::{
 use anyhow::{Context, Result};
 use axum::{
     Json,
+    extract::Query,
     http::{HeaderMap, StatusCode, header},
-    routing::post,
+    routing::{get, post},
 };
 use rmcp::transport::streamable_http_server::{
     StreamableHttpService, session::local::LocalSessionManager,
@@ -22,11 +23,18 @@ use tokio::{
 };
 
 use crate::{
-    constant::{BIND_ADDRESS, INSTALL_TOOLSET_PATH, MCP_PATH, YIELD_PATH},
+    constant::{
+        BIND_ADDRESS, INSTALL_TOOLSET_PATH, MCP_PATH, SCREENCAST_INPUT_PATH, SCREENCAST_PATH,
+        YIELD_PATH,
+    },
     logger,
     mcp_server::{BrowserMcpServer, Capabilities, SharedCapabilities},
     native_messaging::read_native_message,
     peer::Peer,
+    screencast::{
+        ScreencastHub, ScreencastInputRequest, ScreencastQuery, handle_screencast,
+        handle_screencast_input,
+    },
 };
 
 const YIELD_COOLDOWN: Duration = Duration::from_secs(5);
@@ -51,15 +59,22 @@ struct HostController {
     bind_addr: String,
     peer: Peer,
     caps: SharedCapabilities,
+    screencast: ScreencastHub,
     state: Arc<Mutex<HostState>>,
 }
 
 impl HostController {
-    fn new(bind_addr: impl Into<String>, peer: Peer, caps: SharedCapabilities) -> Self {
+    fn new(
+        bind_addr: impl Into<String>,
+        peer: Peer,
+        caps: SharedCapabilities,
+        screencast: ScreencastHub,
+    ) -> Self {
         Self {
             bind_addr: bind_addr.into(),
             peer,
             caps,
+            screencast,
             state: Arc::new(Mutex::new(HostState {
                 next_id: 0,
                 active: None,
@@ -137,6 +152,10 @@ impl HostController {
         );
         let controller = self.clone();
         let install_peer = self.peer.clone();
+        let screencast_hub = self.screencast.clone();
+        let screencast_caps = self.caps.clone();
+        let input_peer = self.peer.clone();
+        let input_caps = self.caps.clone();
         axum::Router::new()
             .nest_service(MCP_PATH, service)
             .route(
@@ -152,6 +171,26 @@ impl HostController {
                     move |headers: HeaderMap, Json(req): Json<InstallToolsetRequest>| {
                         let peer = install_peer.clone();
                         async move { handle_install_toolset(headers, peer, req).await }
+                    },
+                ),
+            )
+            .route(
+                SCREENCAST_PATH,
+                get(
+                    move |headers: HeaderMap, query: Query<ScreencastQuery>| {
+                        let hub = screencast_hub.clone();
+                        let caps = screencast_caps.clone();
+                        async move { handle_screencast(headers, query, hub, caps).await }
+                    },
+                ),
+            )
+            .route(
+                SCREENCAST_INPUT_PATH,
+                post(
+                    move |headers: HeaderMap, req: Json<ScreencastInputRequest>| {
+                        let peer = input_peer.clone();
+                        let caps = input_caps.clone();
+                        async move { handle_screencast_input(headers, req, peer, caps).await }
                     },
                 ),
             )
@@ -175,6 +214,7 @@ impl HostController {
     }
 
     async fn on_server_stopped(&self, id: u64) {
+        self.screencast.stop_all();
         let changed = {
             let mut state = self.state.lock().await;
             if state.active.as_ref().is_some_and(|s| s.id == id) {
@@ -296,6 +336,7 @@ pub async fn run() -> Result<()> {
 
     let peer = Peer::default();
     let caps: SharedCapabilities = Arc::default();
+    let screencast = ScreencastHub::new(peer.clone());
     {
         let caps = caps.clone();
         // The extension reports this right after receiving `connected`.
@@ -303,8 +344,20 @@ pub async fn run() -> Result<()> {
             *caps.lock().expect("lock poisoned") = Capabilities::from_params(&params);
         });
     }
+    {
+        let screencast = screencast.clone();
+        peer.on_notify("screencast_frame", move |params| {
+            screencast.on_frame(params);
+        });
+    }
+    {
+        let screencast = screencast.clone();
+        peer.on_notify("screencast_end", move |params| {
+            screencast.on_end(params);
+        });
+    }
 
-    let controller = HostController::new(BIND_ADDRESS, peer.clone(), caps);
+    let controller = HostController::new(BIND_ADDRESS, peer.clone(), caps, screencast.clone());
 
     {
         let controller = controller.clone();
@@ -355,7 +408,14 @@ pub async fn run() -> Result<()> {
     });
 
     while let Some(msg) = rx.recv().await {
-        tracing::debug!("Received from extension: {msg:?}");
+        if msg.get("method").and_then(Value::as_str) == Some("screencast_frame") {
+            tracing::debug!(
+                "Received screencast_frame for tab {:?}",
+                msg.pointer("/params/tabId")
+            );
+        } else {
+            tracing::debug!("Received from extension: {msg:?}");
+        }
         peer.dispatch(msg).await;
     }
 
@@ -391,8 +451,18 @@ mod tests {
         let (peer_a, msgs_a) = capture_peer();
         let (peer_b, msgs_b) = capture_peer();
 
-        let host_a = HostController::new(&addr, peer_a, Arc::default());
-        let host_b = HostController::new(&addr, peer_b, Arc::default());
+        let host_a = HostController::new(
+            &addr,
+            peer_a.clone(),
+            Arc::default(),
+            ScreencastHub::new(peer_a),
+        );
+        let host_b = HostController::new(
+            &addr,
+            peer_b.clone(),
+            Arc::default(),
+            ScreencastHub::new(peer_b),
+        );
 
         assert!(host_a.try_activate(false, false).await);
         assert!(host_a.is_active().await);
@@ -434,7 +504,12 @@ mod tests {
     async fn yield_rejects_cross_origin_requests() {
         let addr = free_addr().await;
         let (peer, _) = capture_peer();
-        let host = HostController::new(&addr, peer, Arc::default());
+        let host = HostController::new(
+            &addr,
+            peer.clone(),
+            Arc::default(),
+            ScreencastHub::new(peer),
+        );
         assert!(host.try_activate(false, false).await);
 
         let mut stream = TcpStream::connect(&addr).await.unwrap();

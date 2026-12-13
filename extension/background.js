@@ -3,6 +3,7 @@ import { registerRpcHandlers } from './bg/rpc-handlers.js';
 import { setTabLimit, setupTabLimit } from './bg/tab-limit.js';
 import { openToolRunner } from './bg/tool-runner-bridge.js';
 import { refreshToolsets, setupToolsetAutoUpdate, subscribeCommonToolset } from './bg/toolsets.js';
+import { setupScreencast, stopAllScreencasts } from './screencast.js';
 import { trackDevtoolsPort } from './shared/devtools-tracker.js';
 import { t } from './shared/i18n.js';
 import { ensureAuthToken } from './shared/market-api.js';
@@ -74,8 +75,12 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 });
 
 registerRpcHandlers(peer);
+setupScreencast(peer);
 setupTabLimit();
 setupToolsetAutoUpdate();
 setupNativeHost({
   onConnected: (params) => setTabLimit(params?.maxTabs),
+  onDisconnected: () => {
+    stopAllScreencasts().catch(() => {});
+  },
 });

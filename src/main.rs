@@ -9,6 +9,7 @@ mod native_message_setup;
 mod native_messaging;
 mod page_store;
 mod peer;
+mod screencast;
 mod skill_setup;
 
 use std::{env, ffi::OsString};

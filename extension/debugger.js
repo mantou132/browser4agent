@@ -14,6 +14,11 @@ const STORAGE_KEY = 'debuggerTabStates';
 const tabStates = new Map();
 
 let persistScheduled = false;
+let screencastHandlers = null;
+
+export function setScreencastEventHandlers(handlers) {
+  screencastHandlers = handlers;
+}
 
 const hydrated = hydrate();
 async function hydrate() {
@@ -82,6 +87,13 @@ async function attach(tabId) {
   persistState();
 }
 
+export async function ensureDebuggerAttached(tabId) {
+  await hydrated;
+  if (tabStates.get(tabId)?.attached) return false;
+  await attach(tabId);
+  return true;
+}
+
 export async function debuggerSendCommand(tabId, method, params) {
   await hydrated;
   // Attaching is implicit: sessions start (and resume after the user dismissed
@@ -113,6 +125,7 @@ export async function debuggerDetach(tabId) {
   state.attached = false;
   state.detachReason = 'detached';
   persistState();
+  screencastHandlers?.onDetach?.(tabId, 'detached');
 }
 
 // Plain-JSON snapshot of one tab handed to the execute_script_in_background
@@ -130,10 +143,19 @@ export function debuggerSnapshot(tabId) {
 }
 
 if (chrome.debugger) {
-  chrome.debugger.onEvent.addListener((source, method, params) =>
-    hydrated.then(() => recordEvent(source.tabId, method, params)),
+  chrome.debugger.onEvent.addListener((source, method, params) => {
+    if (method === 'Page.screencastFrame' && screencastHandlers?.onFrame) {
+      screencastHandlers.onFrame(source.tabId, params);
+      return;
+    }
+    hydrated.then(() => recordEvent(source.tabId, method, params));
+  });
+  chrome.debugger.onDetach.addListener((source, reason) =>
+    hydrated.then(() => {
+      markDetached(source.tabId, reason);
+      screencastHandlers?.onDetach?.(source.tabId, reason);
+    }),
   );
-  chrome.debugger.onDetach.addListener((source, reason) => hydrated.then(() => markDetached(source.tabId, reason)));
 }
 
 chrome.tabs.onRemoved.addListener((tabId) => {

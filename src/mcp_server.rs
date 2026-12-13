@@ -45,6 +45,10 @@ impl Capabilities {
                 .unwrap_or(false),
         }
     }
+
+    pub fn debugger_available(&self) -> bool {
+        self.debugger_available
+    }
 }
 
 pub type SharedCapabilities = Arc<Mutex<Capabilities>>;
