@@ -487,6 +487,13 @@ export async function screenshotTab(tabId, options = {}) {
     if (format === 'jpeg' && typeof quality === 'number') {
       captureOptions.quality = quality;
     }
+    const prefixRegex = format === 'jpeg' ? /^data:image\/jpeg;base64,/i : /^data:image\/png;base64,/i;
+    // Firefox's captureTab renders any tab directly (including background or locked-screen windows)
+    // without switching the active tab.
+    if (typeof globalThis.browser?.tabs?.captureTab === 'function') {
+      const dataUrl = await globalThis.browser.tabs.captureTab(tabId, captureOptions);
+      return { image: dataUrl.replace(prefixRegex, '') };
+    }
     // Background tabs are hidden too, so this also covers windows that are not visible (screen locked, minimized, covered)
     let hidden = await isTabHidden(tabId);
     // CDP renders hidden tabs without switching the user's view away
@@ -509,7 +516,6 @@ export async function screenshotTab(tabId, options = {}) {
       );
     }
     const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, captureOptions);
-    const prefixRegex = format === 'jpeg' ? /^data:image\/jpeg;base64,/ : /^data:image\/png;base64,/i;
     return { image: dataUrl.replace(prefixRegex, '') };
   } catch (e) {
     throw new Error(`Failed to screenshot tab ${tabId}: ${e.message}`);
