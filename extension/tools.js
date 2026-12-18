@@ -101,45 +101,44 @@ export async function getAllTabs() {
   }
 }
 
+async function readTabInternal(tabId, { toolsOnly = false } = {}) {
+  const tab = await ensureTabLoaded(tabId);
+  const tools = await getTabTools(tabId);
+  if (toolsOnly) {
+    return { tab, result: withDevtoolsFlag({ tabId, tools }, tabId) };
+  }
+  const results = await chrome.scripting.executeScript({
+    target: { tabId },
+    files: ['serialize.js'],
+    world: 'MAIN',
+  });
+  const content = scriptResult(results) || '';
+  return { tab, result: withDevtoolsFlag({ tabId, tools, content }, tabId) };
+}
+
 export async function readTab(tabId, { toolsOnly = false } = {}) {
   if (tabId == null) throw new Error('tabId is required');
   try {
-    await ensureTabLoaded(tabId);
-    const tools = await getTabTools(tabId);
-    if (toolsOnly) {
-      return withDevtoolsFlag({ tabId, tools }, tabId);
-    }
-    const results = await chrome.scripting.executeScript({
-      target: { tabId },
-      files: ['serialize.js'],
-      world: 'MAIN',
-    });
-    const content = scriptResult(results) || '';
-    return withDevtoolsFlag({ tabId, tools, content }, tabId);
+    const { result } = await readTabInternal(tabId, { toolsOnly });
+    return result;
   } catch (e) {
     throw new Error(`Failed to read tab ${tabId}: ${e.message}`);
   }
 }
 
-export async function readActiveTab({ toolsOnly = false } = {}) {
+export async function readActiveTab({ toolsOnly = false, tabId } = {}) {
   try {
-    const [tab] = await chrome.tabs.query({
-      active: true,
-      currentWindow: true,
-    });
-    if (!tab) throw new Error('No active tab');
-    await ensureTabLoaded(tab.id);
-    const tools = await getTabTools(tab.id);
-    if (toolsOnly) {
-      return withDevtoolsFlag({ tabId: tab.id, title: tab.title, url: tab.url, tools }, tab.id);
+    let targetTabId = tabId;
+    if (targetTabId == null) {
+      const [activeTab] = await chrome.tabs.query({
+        active: true,
+        currentWindow: true,
+      });
+      if (!activeTab) throw new Error('No active tab');
+      targetTabId = activeTab.id;
     }
-    const results = await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      files: ['serialize.js'],
-      world: 'MAIN',
-    });
-    const content = scriptResult(results) || '';
-    return withDevtoolsFlag({ tabId: tab.id, title: tab.title, url: tab.url, tools, content }, tab.id);
+    const { tab, result } = await readTabInternal(targetTabId, { toolsOnly });
+    return { ...result, title: tab.title, url: tab.url };
   } catch (e) {
     throw new Error(`Failed to read active tab: ${e.message}`);
   }

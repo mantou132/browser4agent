@@ -269,6 +269,15 @@ export function endTabIndicator(tabId) {
   }
 }
 
+export async function withTabIndicator(tabId, fn) {
+  beginTabIndicator(tabId);
+  try {
+    return await fn();
+  } finally {
+    endTabIndicator(tabId);
+  }
+}
+
 export function clearTabIndicatorIfIdle(tabId) {
   if (typeof tabId !== 'number') return;
   const state = tabStates.get(tabId);

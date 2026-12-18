@@ -7,6 +7,7 @@ import {
   endTabIndicator,
   setupPageIndicator,
   withPageIndicatorHidden,
+  withTabIndicator,
 } from '../bg/page-indicator.js';
 
 describe('page-indicator state machine', () => {
@@ -126,5 +127,25 @@ describe('page-indicator state machine', () => {
     calls.length = 0;
     beginTabIndicator(5);
     assert.ok(calls[0].action.gen > genBeforeClear);
+  });
+
+  it('wraps async work with withTabIndicator on both resolve and reject', async () => {
+    const val = await withTabIndicator(6, async () => 'done');
+    assert.equal(val, 'done');
+    assert.deepEqual(
+      calls.map((c) => c.action.mode),
+      ['active', 'cooldown'],
+    );
+
+    calls.length = 0;
+    await assert.rejects(() =>
+      withTabIndicator(6, async () => {
+        throw new Error('boom');
+      }),
+    );
+    assert.deepEqual(
+      calls.map((c) => c.action.mode),
+      ['active', 'cooldown'],
+    );
   });
 });
