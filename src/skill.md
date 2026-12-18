@@ -67,7 +67,7 @@ https://github.com/mantou132/browser4agent-toolsets:
    `tools_only: true` to confirm the discovered `toolsetId` and `inputSchema`, then run it via
    `execute_tab_tool`.
 4. For public sites, you can also help submit a PR to `mantou132/browser4agent-toolsets` so others
-   can subscribe through the extension marketplace.
+   can subscribe through the extension marketplace (or via `{{BIN}} --subscribe-toolset "<Toolset Name>"`).
 
 ## Failure modes
 

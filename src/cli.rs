@@ -21,7 +21,7 @@ use tokio::{
 
 use crate::{
     SetupChoice,
-    constant::{BIND_ADDRESS, INSTALL_TOOLSET_PATH, MCP_PATH},
+    constant::{BIND_ADDRESS, INSTALL_TOOLSET_PATH, MCP_PATH, SUBSCRIBE_TOOLSET_PATH},
     mcp_server::BrowserMcpServer,
 };
 
@@ -38,6 +38,7 @@ use crate::{
                   '{\"tab_id\": 123}'\n  echo '{\"tab_id\":123}' | browser4agent --tool read_tab \
                   --stdin\n  browser4agent --tool read_tab --help\n  \
                   browser4agent --install-toolset ./toolset.ts\n  \
+                  browser4agent --subscribe-toolset \"Google Flow Tools\"\n  \
                   browser4agent --setup skills",
     disable_help_flag = true
 )]
@@ -57,13 +58,22 @@ pub(crate) struct CliArgs {
 
     /// Run setup non-interactively: install the Native Messaging Host, then
     /// Skills, MCP settings, or nothing else.
-    #[arg(long, value_enum, value_name = "TARGET", conflicts_with_all = ["tool", "input", "stdin", "install_toolset"])]
+    #[arg(long, value_enum, value_name = "TARGET", conflicts_with_all = ["tool", "input", "stdin", "install_toolset", "subscribe_toolset", "allow_url"])]
     pub(crate) setup: Option<SetupChoice>,
 
     /// Install or update a local private toolset file (.json, .js, .ts) in the
     /// active browser extension without publishing to the market.
-    #[arg(long, value_name = "PATH", conflicts_with_all = ["tool", "input", "stdin", "setup"])]
+    #[arg(long, value_name = "PATH", conflicts_with_all = ["tool", "input", "stdin", "setup", "subscribe_toolset", "allow_url"])]
     install_toolset: Option<PathBuf>,
+
+    /// Subscribe to a community toolset by Market name (e.g. "Google Flow Tools"),
+    /// or a direct URL when paired with --allow-url.
+    #[arg(long, value_name = "NAME_OR_URL", conflicts_with_all = ["tool", "input", "stdin", "setup", "install_toolset"])]
+    subscribe_toolset: Option<String>,
+
+    /// Allow --subscribe-toolset to fetch from an arbitrary http(s) URL outside the Market.
+    #[arg(long, requires = "subscribe_toolset")]
+    allow_url: bool,
 }
 
 pub(crate) fn parse(args: Vec<OsString>) -> Result<CliArgs> {
@@ -77,6 +87,9 @@ pub(crate) fn parse(args: Vec<OsString>) -> Result<CliArgs> {
 pub(crate) async fn run(args: CliArgs) -> Result<()> {
     if let Some(path) = args.install_toolset {
         return install_local_toolset(&path).await;
+    }
+    if let Some(source) = args.subscribe_toolset {
+        return subscribe_toolset(&source, args.allow_url).await;
     }
     match (args.help, args.tool.as_deref()) {
         (true, None) => {
@@ -94,18 +107,8 @@ pub(crate) async fn run(args: CliArgs) -> Result<()> {
     }
 }
 
-async fn install_local_toolset(path: &PathBuf) -> Result<()> {
-    let filename = path
-        .file_name()
-        .and_then(|n| n.to_str())
-        .ok_or_else(|| anyhow!("invalid toolset path: {}", path.display()))?;
-    let content = fs::read_to_string(path)
-        .with_context(|| format!("failed to read toolset file: {}", path.display()))?;
-
-    let body = serde_json::to_string(&json!({
-        "filename": filename,
-        "content": content,
-    }))?;
+async fn post_local_json(path: &str, payload: &Value, err_prefix: &str) -> Result<Value> {
+    let body = serde_json::to_string(payload)?;
     let mut stream = TcpStream::connect(BIND_ADDRESS).await.with_context(|| {
         format!(
             "failed to connect to running Native Host at http://{BIND_ADDRESS}. \
@@ -113,7 +116,7 @@ async fn install_local_toolset(path: &PathBuf) -> Result<()> {
         )
     })?;
     let req = format!(
-        "POST {INSTALL_TOOLSET_PATH} HTTP/1.1\r\n\
+        "POST {path} HTTP/1.1\r\n\
          Host: {BIND_ADDRESS}\r\n\
          Content-Type: application/json\r\n\
          Content-Length: {}\r\n\
@@ -138,8 +141,28 @@ async fn install_local_toolset(path: &PathBuf) -> Result<()> {
             .get("error")
             .and_then(Value::as_str)
             .unwrap_or(resp_body.trim());
-        bail!("failed to install toolset: {msg}");
+        bail!("{err_prefix}: {msg}");
     }
+    Ok(json)
+}
+
+async fn install_local_toolset(path: &PathBuf) -> Result<()> {
+    let filename = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or_else(|| anyhow!("invalid toolset path: {}", path.display()))?;
+    let content = fs::read_to_string(path)
+        .with_context(|| format!("failed to read toolset file: {}", path.display()))?;
+
+    let json = post_local_json(
+        INSTALL_TOOLSET_PATH,
+        &json!({
+            "filename": filename,
+            "content": content,
+        }),
+        "failed to install toolset",
+    )
+    .await?;
 
     let name = json
         .get("name")
@@ -152,6 +175,39 @@ async fn install_local_toolset(path: &PathBuf) -> Result<()> {
         "Installed"
     };
     println!("{action} local toolset \"{name}\" ({count} tools)");
+    Ok(())
+}
+
+fn validate_subscribe_source(source: &str, allow_url: bool) -> Result<&str> {
+    let trimmed = source.trim();
+    if trimmed.is_empty() {
+        bail!("toolset name or URL cannot be empty");
+    }
+    let is_url = trimmed.starts_with("http://") || trimmed.starts_with("https://");
+    if is_url && !allow_url {
+        bail!(
+            "subscribing from an arbitrary URL requires --allow-url; pass a Market toolset name instead"
+        );
+    }
+    Ok(trimmed)
+}
+
+async fn subscribe_toolset(source: &str, allow_url: bool) -> Result<()> {
+    let source = validate_subscribe_source(source, allow_url)?;
+    let json = post_local_json(
+        SUBSCRIBE_TOOLSET_PATH,
+        &json!({ "source": source }),
+        "failed to subscribe toolset",
+    )
+    .await?;
+
+    let name = json.get("name").and_then(Value::as_str).unwrap_or(source);
+    let count = json.get("toolCount").and_then(Value::as_u64).unwrap_or(0);
+    if json.get("alreadySubscribed").and_then(Value::as_bool) == Some(true) {
+        println!("Toolset \"{name}\" is already subscribed ({count} tools)");
+    } else {
+        println!("Subscribed toolset \"{name}\" ({count} tools)");
+    }
     Ok(())
 }
 
@@ -283,5 +339,19 @@ mod tests {
         assert_eq!(path.extension().unwrap(), "png");
         assert_eq!(fs::read(&path).unwrap(), b"\x89PNG");
         fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn validate_subscribe_source_checks_url_flag() {
+        assert_eq!(
+            validate_subscribe_source("  Google Flow Tools  ", false).unwrap(),
+            "Google Flow Tools"
+        );
+        assert!(validate_subscribe_source("https://example.com/toolset.js", false).is_err());
+        assert_eq!(
+            validate_subscribe_source("https://example.com/toolset.js", true).unwrap(),
+            "https://example.com/toolset.js"
+        );
+        assert!(validate_subscribe_source("   ", false).is_err());
     }
 }

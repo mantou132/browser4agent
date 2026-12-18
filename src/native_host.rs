@@ -25,7 +25,7 @@ use tokio::{
 use crate::{
     constant::{
         BIND_ADDRESS, INSTALL_TOOLSET_PATH, MCP_PATH, SCREENCAST_INPUT_PATH, SCREENCAST_PATH,
-        YIELD_PATH,
+        SUBSCRIBE_TOOLSET_PATH, YIELD_PATH,
     },
     logger,
     mcp_server::{BrowserMcpServer, Capabilities, SharedCapabilities},
@@ -152,6 +152,7 @@ impl HostController {
         );
         let controller = self.clone();
         let install_peer = self.peer.clone();
+        let subscribe_peer = self.peer.clone();
         let screencast_hub = self.screencast.clone();
         let screencast_caps = self.caps.clone();
         let input_peer = self.peer.clone();
@@ -171,6 +172,15 @@ impl HostController {
                     move |headers: HeaderMap, Json(req): Json<InstallToolsetRequest>| {
                         let peer = install_peer.clone();
                         async move { handle_install_toolset(headers, peer, req).await }
+                    },
+                ),
+            )
+            .route(
+                SUBSCRIBE_TOOLSET_PATH,
+                post(
+                    move |headers: HeaderMap, Json(req): Json<SubscribeToolsetRequest>| {
+                        let peer = subscribe_peer.clone();
+                        async move { handle_subscribe_toolset(headers, peer, req).await }
                     },
                 ),
             )
@@ -269,6 +279,11 @@ struct InstallToolsetRequest {
     content: String,
 }
 
+#[derive(Deserialize)]
+struct SubscribeToolsetRequest {
+    source: String,
+}
+
 async fn handle_install_toolset(
     headers: HeaderMap,
     peer: Peer,
@@ -286,6 +301,35 @@ async fn handle_install_toolset(
             "install_local_toolset",
             json!({ "filename": req.filename, "content": req.content }),
         ),
+    )
+    .await
+    {
+        Ok(Ok(result)) => (StatusCode::OK, Json(result)),
+        Ok(Err(err)) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": err.to_string() })),
+        ),
+        Err(_) => (
+            StatusCode::GATEWAY_TIMEOUT,
+            Json(json!({ "error": "Timeout waiting for browser extension" })),
+        ),
+    }
+}
+
+async fn handle_subscribe_toolset(
+    headers: HeaderMap,
+    peer: Peer,
+    req: SubscribeToolsetRequest,
+) -> (StatusCode, Json<Value>) {
+    if headers.contains_key(header::ORIGIN) {
+        return (
+            StatusCode::FORBIDDEN,
+            Json(json!({ "error": "Cross-origin requests are not allowed" })),
+        );
+    }
+    match tokio::time::timeout(
+        Duration::from_secs(30),
+        peer.call("subscribe_toolset", json!({ "source": req.source })),
     )
     .await
     {

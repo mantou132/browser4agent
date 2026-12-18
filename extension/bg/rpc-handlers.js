@@ -1,6 +1,6 @@
 import { debuggerDetach, debuggerSendCommand } from '../debugger.js';
 import { assertTabAllowed, recordToolCall } from '../shared/access-control.js';
-import { installLocalToolset } from '../shared/tool-store.js';
+import { installLocalToolset, subscribeToolset } from '../shared/tool-store.js';
 import {
   executeScript,
   executeScriptInBackground,
@@ -115,4 +115,5 @@ export function registerRpcHandlers(peer) {
     return res;
   });
   peer.handle('install_local_toolset', (p) => installLocalToolset(p.content, p.filename));
+  peer.handle('subscribe_toolset', (p) => subscribeToolset(p.source));
 }
