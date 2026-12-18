@@ -34,6 +34,11 @@ async function resolveAuditTarget(params) {
   return '';
 }
 
+async function resolveActiveTabId() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return tab?.id;
+}
+
 export function registerRpcHandlers(peer) {
   // chrome.* API handlers served to the native host
   peer.handle('get_notifications', () => chrome.notifications.getAll());
@@ -61,17 +66,23 @@ export function registerRpcHandlers(peer) {
   peer.handle('open_side_panel', (p) => chrome.sidePanel?.open?.(p || {}));
   peer.handle('write_clipboard', (p) => navigator.clipboard?.writeText?.(p?.text || ''));
 
-  const handleMcpTool = (name, handler, { indicate = false } = {}) => {
+  const handleMcpTool = (name, handler, { indicate } = {}) => {
     peer.handle(name, async (params) => {
-      const tabId = params?.tabId;
+      let tabId = params?.tabId;
       touchTab(tabId);
       const target = await resolveAuditTarget(params);
       let indicated = false;
       try {
-        if (indicate && typeof tabId === 'number') {
-          await assertTabAllowed(tabId);
-          beginTabIndicator(tabId);
-          indicated = true;
+        const shouldIndicate = typeof indicate === 'function' ? indicate(params) : Boolean(indicate);
+        if (shouldIndicate) {
+          if (typeof tabId !== 'number' && name === 'read_active_tab') {
+            tabId = await resolveActiveTabId();
+          }
+          if (typeof tabId === 'number') {
+            await assertTabAllowed(tabId);
+            beginTabIndicator(tabId);
+            indicated = true;
+          }
         }
         const result = await handler(params);
         recordToolCall({ tool: name, target, ok: true }).catch(() => {});
@@ -87,8 +98,12 @@ export function registerRpcHandlers(peer) {
 
   // MCP tool handlers served to the native host
   handleMcpTool('list_tabs', () => getAllTabs());
-  handleMcpTool('read_tab', (p) => readTab(p.tabId, { toolsOnly: Boolean(p.toolsOnly) }));
-  handleMcpTool('read_active_tab', (p) => readActiveTab({ toolsOnly: Boolean(p?.toolsOnly) }));
+  handleMcpTool('read_tab', (p) => readTab(p.tabId, { toolsOnly: Boolean(p.toolsOnly) }), {
+    indicate: (p) => !p?.toolsOnly,
+  });
+  handleMcpTool('read_active_tab', (p) => readActiveTab({ toolsOnly: Boolean(p?.toolsOnly) }), {
+    indicate: (p) => !p?.toolsOnly,
+  });
   handleMcpTool('get_cookies', (p) => getCookies(p.url));
   handleMcpTool('get_errors', (p) => getErrors(p.tabId));
   handleMcpTool('execute_script', (p) => executeScript(p.tabId, p.funcStr, p.args), { indicate: true });
