@@ -4,9 +4,11 @@ const COOLDOWN_MS = 8_000;
 const tabStates = new Map();
 
 // Self-contained function executed in the tab's ISOLATED world (exempt from page CSP
-// when using CSSOM style properties and Web Animations API).
+// because it uses only CSSOM style properties and the Web Animations API).
 function applyIndicatorInPage(action) {
   const KEY = '__b4aPageIndicator';
+  const GRADIENT =
+    'conic-gradient(from 0deg, #38bdf8 0%, #3b82f6 18%, #6366f1 38%, #8b5cf6 56%, #6366f1 74%, #06b6d4 88%, #38bdf8 100%)';
 
   const existing = globalThis[KEY];
   if (action.mode === 'clear') {
@@ -37,38 +39,108 @@ function applyIndicatorInPage(action) {
   let ctrl = existing;
   if (!ctrl || !ctrl.host.isConnected) {
     existing?.destroy();
+
     const host = document.createElement('div');
     host.setAttribute('aria-hidden', 'true');
     host.setAttribute('inert', '');
     Object.assign(host.style, {
+      all: 'initial',
+      display: 'block',
       position: 'fixed',
       inset: '0',
       pointerEvents: 'none',
       zIndex: '2147483647',
-      margin: '0',
-      padding: '0',
-      border: '0',
-      background: 'transparent',
     });
 
     const shadow = host.attachShadow({ mode: 'closed' });
-    const frame = document.createElement('div');
-    Object.assign(frame.style, {
+
+    const root = document.createElement('div');
+    Object.assign(root.style, {
       position: 'fixed',
       inset: '0',
+      overflow: 'hidden',
       pointerEvents: 'none',
-      boxSizing: 'border-box',
       opacity: '0',
-      transition: 'opacity 220ms ease, box-shadow 260ms ease',
-      boxShadow:
-        'inset 0 0 0 2px rgba(99, 102, 241, 0.9), inset 0 0 18px 2px rgba(99, 102, 241, 0.55), inset 0 0 36px rgba(56, 189, 248, 0.28)',
+      transition: 'opacity 320ms cubic-bezier(0.22, 1, 0.36, 1)',
     });
-    shadow.append(frame);
+
+    const createMaskedRing = (thicknessPx, blurPx) => {
+      const mask = document.createElement('div');
+      Object.assign(mask.style, {
+        position: 'absolute',
+        inset: '0',
+        padding: `${thicknessPx}px`,
+        boxSizing: 'border-box',
+        pointerEvents: 'none',
+        maskImage: 'linear-gradient(#fff 0 0), linear-gradient(#fff 0 0)',
+        maskOrigin: 'content-box, border-box',
+        maskClip: 'content-box, border-box',
+        maskComposite: 'exclude',
+        webkitMaskImage: 'linear-gradient(#fff 0 0), linear-gradient(#fff 0 0)',
+        webkitMaskOrigin: 'content-box, border-box',
+        webkitMaskClip: 'content-box, border-box',
+        webkitMaskComposite: 'xor',
+      });
+
+      const spinner = document.createElement('div');
+      Object.assign(spinner.style, {
+        position: 'absolute',
+        left: '50%',
+        top: '50%',
+        width: '150vmax',
+        height: '150vmax',
+        marginLeft: '-75vmax',
+        marginTop: '-75vmax',
+        background: GRADIENT,
+        willChange: 'transform',
+        pointerEvents: 'none',
+      });
+      mask.append(spinner);
+
+      if (!blurPx) return { el: mask, spinner };
+      // Apply blur on a wrapper outside the mask so the inner edge feathers softly
+      // instead of being hard-clipped by mask-composite.
+      const wrap = document.createElement('div');
+      Object.assign(wrap.style, {
+        position: 'absolute',
+        inset: '0',
+        pointerEvents: 'none',
+        filter: `blur(${blurPx}px)`,
+      });
+      wrap.append(mask);
+      return { el: wrap, spinner };
+    };
+
+    // Soft ambient bloom + crisp luminous perimeter rim, sharing synchronized rotation.
+    const bloom = createMaskedRing(14, 18);
+    const rim = createMaskedRing(3, 0);
+    Object.assign(bloom.el.style, {
+      opacity: '0.8',
+      transition: 'opacity 360ms ease',
+    });
+
+    // Subtle inner shadow reinforcement for bright white pages.
+    const innerGlow = document.createElement('div');
+    Object.assign(innerGlow.style, {
+      position: 'absolute',
+      inset: '0',
+      pointerEvents: 'none',
+      boxShadow: 'inset 0 0 28px 2px rgba(99, 102, 241, 0.28), inset 0 0 8px rgba(56, 189, 248, 0.25)',
+      transition: 'opacity 360ms ease',
+    });
+
+    root.append(bloom.el, innerGlow, rim.el);
+    shadow.append(root);
     (document.documentElement || document.body)?.append(host);
 
+    const spinKeyframes = [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }];
+    const spinOpts = { duration: 3600, iterations: Infinity, easing: 'linear' };
+    const bloomSpin = typeof bloom.spinner.animate === 'function' ? bloom.spinner.animate(spinKeyframes, spinOpts) : null;
+    const rimSpin = typeof rim.spinner.animate === 'function' ? rim.spinner.animate(spinKeyframes, spinOpts) : null;
+
+    let breatheAnim = null;
     let cooldownTimer = null;
     let removeTimer = null;
-    let pulseAnim = null;
 
     const clearTimers = () => {
       if (cooldownTimer != null) {
@@ -81,10 +153,18 @@ function applyIndicatorInPage(action) {
       }
     };
 
-    const stopPulse = () => {
-      if (pulseAnim) {
-        pulseAnim.cancel();
-        pulseAnim = null;
+    const setSpinRate = (rate) => {
+      if (bloomSpin) bloomSpin.playbackRate = rate;
+      if (rimSpin) rimSpin.playbackRate = rate;
+    };
+
+    const startBreathe = (minOpacity, maxOpacity, duration) => {
+      if (breatheAnim) breatheAnim.cancel();
+      if (typeof bloom.el.animate === 'function') {
+        breatheAnim = bloom.el.animate(
+          [{ opacity: minOpacity }, { opacity: maxOpacity }, { opacity: minOpacity }],
+          { duration, iterations: Infinity, easing: 'ease-in-out' },
+        );
       }
     };
 
@@ -92,41 +172,27 @@ function applyIndicatorInPage(action) {
       host,
       gen: 0,
       setHidden(hidden) {
-        host.style.display = hidden ? 'none' : '';
+        host.style.display = hidden ? 'none' : 'block';
       },
       setActive(gen) {
         if (gen != null) ctrl.gen = gen;
         clearTimers();
-        frame.style.boxShadow =
-          'inset 0 0 0 2px rgba(99, 102, 241, 0.92), inset 0 0 18px 2px rgba(99, 102, 241, 0.58), inset 0 0 38px rgba(56, 189, 248, 0.3)';
-        frame.style.opacity = '1';
-        if (!pulseAnim && typeof frame.animate === 'function') {
-          pulseAnim = frame.animate(
-            [
-              {
-                boxShadow:
-                  'inset 0 0 0 2px rgba(99, 102, 241, 0.72), inset 0 0 12px 1px rgba(99, 102, 241, 0.35), inset 0 0 24px rgba(56, 189, 248, 0.18)',
-              },
-              {
-                boxShadow:
-                  'inset 0 0 0 3px rgba(99, 102, 241, 0.98), inset 0 0 24px 3px rgba(99, 102, 241, 0.65), inset 0 0 44px rgba(56, 189, 248, 0.35)',
-              },
-              {
-                boxShadow:
-                  'inset 0 0 0 2px rgba(99, 102, 241, 0.72), inset 0 0 12px 1px rgba(99, 102, 241, 0.35), inset 0 0 24px rgba(56, 189, 248, 0.18)',
-              },
-            ],
-            { duration: 1800, iterations: Infinity, easing: 'ease-in-out' },
-          );
-        }
+        setSpinRate(1);
+        startBreathe(0.55, 1, 2000);
+        innerGlow.style.opacity = '1';
+        requestAnimationFrame(() => {
+          root.style.opacity = '1';
+        });
       },
       setCooldown(cooldownMs, gen) {
         if (gen != null) ctrl.gen = gen;
         clearTimers();
-        stopPulse();
-        frame.style.boxShadow =
-          'inset 0 0 0 2px rgba(99, 102, 241, 0.55), inset 0 0 12px rgba(99, 102, 241, 0.25)';
-        frame.style.opacity = '0.75';
+        setSpinRate(0.45);
+        startBreathe(0.35, 0.72, 3200);
+        innerGlow.style.opacity = '0.65';
+        requestAnimationFrame(() => {
+          root.style.opacity = '0.85';
+        });
         cooldownTimer = setTimeout(() => {
           cooldownTimer = null;
           ctrl.fadeOut();
@@ -134,13 +200,17 @@ function applyIndicatorInPage(action) {
       },
       fadeOut() {
         clearTimers();
-        stopPulse();
-        frame.style.opacity = '0';
-        removeTimer = setTimeout(() => ctrl.destroy(), 260);
+        root.style.opacity = '0';
+        removeTimer = setTimeout(() => ctrl.destroy(), 340);
       },
       destroy() {
         clearTimers();
-        stopPulse();
+        if (breatheAnim) {
+          breatheAnim.cancel();
+          breatheAnim = null;
+        }
+        bloomSpin?.cancel();
+        rimSpin?.cancel();
         host.remove();
         if (globalThis[KEY] === ctrl) delete globalThis[KEY];
       },
