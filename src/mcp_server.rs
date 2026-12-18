@@ -20,6 +20,7 @@ use crate::{page_store, peer::Peer};
 /// hidden from tools/list unless the extension reports `debuggerAvailable`.
 /// Keep in sync with SKILL.md.
 const CHROMIUM_ONLY_TOOLS: &[&str] = &["debugger_send_command", "debugger_detach"];
+const MIN_IDLE_TIMEOUT: Duration = Duration::from_secs(5);
 const DEFAULT_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_IDLE_TIMEOUT: Duration = Duration::from_secs(300);
 const MAX_TOTAL_TIMEOUT: Duration = Duration::from_secs(15 * 60);
@@ -177,7 +178,7 @@ pub struct ExecuteTabToolParams {
     #[serde(default)]
     pub args: serde_json::Map<String, Value>,
     #[schemars(
-        description = "Optional idle timeout in milliseconds (1000-300000, default 30000). \
+        description = "Optional idle timeout in milliseconds (5000-300000, default 30000). \
                        Resets whenever the page tool calls keepAlive(), up to 15 minutes total."
     )]
     #[serde(default)]
@@ -365,7 +366,12 @@ impl BrowserMcpServer {
     ) -> Result<CallToolResult, McpError> {
         let idle_timeout = p
             .idle_timeout_ms
-            .map(|ms| Duration::from_millis(ms.clamp(1_000, MAX_IDLE_TIMEOUT.as_millis() as u64)))
+            .map(|ms| {
+                Duration::from_millis(ms.clamp(
+                    MIN_IDLE_TIMEOUT.as_millis() as u64,
+                    MAX_IDLE_TIMEOUT.as_millis() as u64,
+                ))
+            })
             .unwrap_or(DEFAULT_IDLE_TIMEOUT);
         self.call_with_timeout(
             "execute_tab_tool",

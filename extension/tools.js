@@ -194,39 +194,40 @@ async function ensureKeepAliveBridge(tabId) {
   });
 }
 
-function buildKeepAliveCode(keepAliveId) {
-  if (!keepAliveId) return '';
+function buildKeepAliveCode(keepAlive) {
+  if (!keepAlive) return '';
+  if (keepAlive === true) return 'args.push({ keepAlive: () => {} });';
   return `let __lastKeepAlive = 0;
 const keepAlive = () => {
   const now = Date.now();
   if (now - __lastKeepAlive < 1000) return;
   __lastKeepAlive = now;
-  window.dispatchEvent(new CustomEvent(${JSON.stringify(KEEP_ALIVE_EVENT)}, { detail: { id: ${JSON.stringify(keepAliveId)} } }));
+  window.dispatchEvent(new CustomEvent(${JSON.stringify(KEEP_ALIVE_EVENT)}, { detail: { id: ${JSON.stringify(keepAlive)} } }));
 };
 args.push({ keepAlive });`;
 }
 
-export async function executeScript(tabId, funcStr, args, { onKeepAlive } = {}) {
+export async function executeScript(tabId, funcStr, args, { onKeepAlive, includeKeepAlive = false } = {}) {
   if (tabId == null) throw new Error('tabId is required');
   if (!funcStr) throw new Error('funcStr is required');
   const argsJson = JSON.stringify(args || []);
-  let keepAliveId = null;
+  let keepAlive = includeKeepAlive ? true : null;
   let onMessage = null;
   try {
     await ensureTabLoaded(tabId);
     if (onKeepAlive) {
-      keepAliveId = crypto.randomUUID();
+      keepAlive = crypto.randomUUID();
       await ensureKeepAliveBridge(tabId);
-      onMessage = (msg) => {
-        if (msg?.type === KEEP_ALIVE_MSG_TYPE && msg.id === keepAliveId) {
+      onMessage = (msg, sender) => {
+        if (sender.tab?.id === tabId && msg?.type === KEEP_ALIVE_MSG_TYPE && msg.id === keepAlive) {
           onKeepAlive();
         }
       };
       chrome.runtime.onMessage.addListener(onMessage);
     }
     const { value, error, cspBlocked } = (await canUseUserScripts())
-      ? await executeUserScript(tabId, funcStr, argsJson, keepAliveId)
-      : await executeInjectedScript(tabId, funcStr, argsJson, keepAliveId);
+      ? await executeUserScript(tabId, funcStr, argsJson, keepAlive)
+      : await executeInjectedScript(tabId, funcStr, argsJson, keepAlive);
     if (cspBlocked != null) {
       const policy = cspBlocked ? ` (${cspBlocked})` : '';
       // Firefox has no userScripts.execute, so the toggle would not help there
@@ -260,9 +261,9 @@ async function canUseUserScripts() {
 }
 
 // User scripts are exempt from the page's CSP, so this works on pages that block every in-page launcher.
-async function executeUserScript(tabId, funcStr, argsJson, keepAliveId = null) {
+async function executeUserScript(tabId, funcStr, argsJson, keepAlive = null) {
   const state = `window[${JSON.stringify(`agent_tool_${crypto.randomUUID()}`)}]`;
-  const keepAliveCode = buildKeepAliveCode(keepAliveId);
+  const keepAliveCode = buildKeepAliveCode(keepAlive);
   const [{ result, error } = {}] = await chrome.userScripts.execute({
     target: { tabId },
     world: 'MAIN',
@@ -299,8 +300,8 @@ async function executeUserScript(tabId, funcStr, argsJson, keepAliveId = null) {
   return result;
 }
 
-async function executeInjectedScript(tabId, funcStr, argsJson, keepAliveId = null) {
-  const keepAliveCode = buildKeepAliveCode(keepAliveId);
+async function executeInjectedScript(tabId, funcStr, argsJson, keepAlive = null) {
+  const keepAliveCode = buildKeepAliveCode(keepAlive);
   const nonce = scriptResult(
     await chrome.scripting.executeScript({
       target: { tabId },
@@ -473,7 +474,7 @@ export async function executeTabTool(tabId, toolsetId, toolName, args, { onKeepA
           return await tool.execute(args, { signal: new AbortController().signal, keepAlive: ctx?.keepAlive });
         }`,
         [toolName, args || {}],
-        { onKeepAlive },
+        { onKeepAlive, includeKeepAlive: true },
       );
       return {
         tabId,
@@ -487,7 +488,7 @@ export async function executeTabTool(tabId, toolsetId, toolName, args, { onKeepA
     if (!tool.pattern || !new URLPattern(tool.pattern).test(tab.url)) {
       throw new Error(`Tool ${toolName} does not match tab URL`);
     }
-    const result = await executeScript(tabId, tool.execute, [args || {}], { onKeepAlive });
+    const result = await executeScript(tabId, tool.execute, [args || {}], { onKeepAlive, includeKeepAlive: true });
     return {
       tabId,
       toolsetId,
