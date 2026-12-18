@@ -7,7 +7,10 @@ use std::{
 
 use anyhow::{Result, anyhow};
 use serde_json::{Value, json};
-use tokio::sync::oneshot;
+use tokio::{
+    sync::{Notify, oneshot},
+    time::{Duration, Instant},
+};
 
 use crate::native_messaging::write_native_message;
 
@@ -35,6 +38,19 @@ type Writer = Arc<dyn Fn(Value) + Send + Sync>;
 struct Pending {
     reply: oneshot::Sender<Result<Value, String>>,
     on_event: Option<Arc<dyn Fn(Value) + Send + Sync>>,
+}
+
+struct PendingGuard {
+    pending: Arc<Mutex<HashMap<String, Pending>>>,
+    id: String,
+}
+
+impl Drop for PendingGuard {
+    fn drop(&mut self) {
+        if let Ok(mut map) = self.pending.lock() {
+            map.remove(&self.id);
+        }
+    }
 }
 
 /// Symmetric duplex RPC peer over native messaging.
@@ -88,6 +104,42 @@ impl Peer {
         self.call_stream(method, params, None).await
     }
 
+    /// Like [`Peer::call`], but resets `idle_timeout` whenever a stream event
+    /// arrives from the peer, up to `max_timeout` total.
+    pub async fn call_with_idle_timeout(
+        &self,
+        method: &str,
+        params: Value,
+        idle_timeout: Duration,
+        max_timeout: Duration,
+    ) -> Result<Value> {
+        let activity = Arc::new(Notify::new());
+        let notify = activity.clone();
+        let on_event: Arc<dyn Fn(Value) + Send + Sync> = Arc::new(move |_| {
+            notify.notify_one();
+        });
+
+        let call_fut = self.call_stream(method, params, Some(on_event));
+        tokio::pin!(call_fut);
+
+        let max_deadline = Instant::now() + max_timeout;
+        loop {
+            let remaining_max = max_deadline.saturating_duration_since(Instant::now());
+            if remaining_max.is_zero() {
+                return Err(anyhow!("Timeout waiting for browser extension"));
+            }
+            let wait = idle_timeout.min(remaining_max);
+            tokio::select! {
+                biased;
+                res = &mut call_fut => return res,
+                _ = activity.notified() => continue,
+                _ = tokio::time::sleep(wait) => {
+                    return Err(anyhow!("Timeout waiting for browser extension"));
+                }
+            }
+        }
+    }
+
     /// Like [`Peer::call`], but also receives intermediate stream events.
     pub async fn call_stream(
         &self,
@@ -108,6 +160,10 @@ impl Peer {
                 on_event,
             },
         );
+        let _guard = PendingGuard {
+            pending: self.pending.clone(),
+            id: id.clone(),
+        };
 
         self.write(json!({ "id": id, "method": method, "params": params }));
 
@@ -234,5 +290,110 @@ impl Peer {
             Ok(msg.get("result").cloned().unwrap_or(Value::Null))
         };
         let _ = entry.reply.send(result);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn idle_timeout_renews_on_stream_events() {
+        let sent_id = Arc::new(Mutex::new(None::<String>));
+        let sent_id_writer = sent_id.clone();
+        let peer = Peer::new(move |msg| {
+            if let Some(id) = msg.get("id").and_then(Value::as_str) {
+                *sent_id_writer.lock().unwrap() = Some(id.to_string());
+            }
+        });
+
+        let responder = peer.clone();
+        let id_reader = sent_id.clone();
+        tokio::spawn(async move {
+            let id = loop {
+                if let Some(id) = id_reader.lock().unwrap().clone() {
+                    break id;
+                }
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            };
+            // Emit 3 keep-alive events spaced 40ms apart (exceeding 70ms idle timeout in total).
+            for _ in 0..3 {
+                tokio::time::sleep(Duration::from_millis(40)).await;
+                responder
+                    .dispatch(json!({ "id": id, "event": { "type": "keep_alive" } }))
+                    .await;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+            responder
+                .dispatch(json!({ "id": id, "result": { "ok": true } }))
+                .await;
+        });
+
+        let res = peer
+            .call_with_idle_timeout(
+                "execute_tab_tool",
+                json!({}),
+                Duration::from_millis(70),
+                Duration::from_secs(2),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res, json!({ "ok": true }));
+    }
+
+    #[tokio::test]
+    async fn idle_timeout_expires_without_events() {
+        let peer = Peer::new(|_| {});
+        let err = peer
+            .call_with_idle_timeout(
+                "execute_tab_tool",
+                json!({}),
+                Duration::from_millis(40),
+                Duration::from_secs(2),
+            )
+            .await
+            .unwrap_err();
+        assert!(err.to_string().contains("Timeout"));
+        assert!(peer.pending.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn idle_timeout_respects_max_timeout() {
+        let sent_id = Arc::new(Mutex::new(None::<String>));
+        let sent_id_writer = sent_id.clone();
+        let peer = Peer::new(move |msg| {
+            if let Some(id) = msg.get("id").and_then(Value::as_str) {
+                *sent_id_writer.lock().unwrap() = Some(id.to_string());
+            }
+        });
+
+        let responder = peer.clone();
+        let id_reader = sent_id.clone();
+        let task = tokio::spawn(async move {
+            let id = loop {
+                if let Some(id) = id_reader.lock().unwrap().clone() {
+                    break id;
+                }
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            };
+            loop {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+                responder
+                    .dispatch(json!({ "id": id, "event": { "type": "keep_alive" } }))
+                    .await;
+            }
+        });
+
+        let err = peer
+            .call_with_idle_timeout(
+                "execute_tab_tool",
+                json!({}),
+                Duration::from_millis(60),
+                Duration::from_millis(120),
+            )
+            .await
+            .unwrap_err();
+        task.abort();
+        assert!(err.to_string().contains("Timeout"));
     }
 }
