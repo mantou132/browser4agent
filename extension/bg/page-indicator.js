@@ -1,5 +1,9 @@
 const COOLDOWN_MS = 8_000;
 
+// Monotonic across tab state resets (clear / disconnect) so a freshly created state
+// can never produce a lower gen than an existing controller still mounted on the page.
+let nextGen = 0;
+
 // tabId -> { inFlight: number, cooldownUntil: number, hiddenCount: number, gen: number }
 const tabStates = new Map();
 
@@ -245,7 +249,7 @@ export function beginTabIndicator(tabId) {
   }
   state.inFlight += 1;
   state.cooldownUntil = 0;
-  state.gen += 1;
+  state.gen = ++nextGen;
   sendIndicatorAction(tabId, { mode: 'active', gen: state.gen, hidden: state.hiddenCount > 0 });
 }
 

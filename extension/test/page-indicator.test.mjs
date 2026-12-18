@@ -114,4 +114,17 @@ describe('page-indicator state machine', () => {
     for (const fn of onUpdatedListeners) fn(4, { status: 'complete' });
     assert.equal(calls.length, 0);
   });
+
+  it('keeps gen strictly monotonic across clear and restart on the same tab', () => {
+    beginTabIndicator(5);
+    beginTabIndicator(5);
+    endTabIndicator(5);
+    endTabIndicator(5);
+    const genBeforeClear = calls.at(-1).action.gen;
+    clearTabIndicatorIfIdle(5);
+
+    calls.length = 0;
+    beginTabIndicator(5);
+    assert.ok(calls[0].action.gen > genBeforeClear);
+  });
 });
