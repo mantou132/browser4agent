@@ -139,7 +139,8 @@ function applyIndicatorInPage(action) {
 
     const spinKeyframes = [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }];
     const spinOpts = { duration: 3600, iterations: Infinity, easing: 'linear' };
-    const bloomSpin = typeof bloom.spinner.animate === 'function' ? bloom.spinner.animate(spinKeyframes, spinOpts) : null;
+    const bloomSpin =
+      typeof bloom.spinner.animate === 'function' ? bloom.spinner.animate(spinKeyframes, spinOpts) : null;
     const rimSpin = typeof rim.spinner.animate === 'function' ? rim.spinner.animate(spinKeyframes, spinOpts) : null;
 
     let breatheAnim = null;
