@@ -1,4 +1,5 @@
 import { getHostStatus, peer, setupNativeHost, takeoverHost, waitForInitialConnect } from './bg/native-host.js';
+import { clearAllPageIndicators, setupPageIndicator } from './bg/page-indicator.js';
 import { registerRpcHandlers } from './bg/rpc-handlers.js';
 import { setTabLimit, setupTabLimit } from './bg/tab-limit.js';
 import { openToolRunner } from './bg/tool-runner-bridge.js';
@@ -77,10 +78,12 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 registerRpcHandlers(peer);
 setupScreencast(peer);
 setupTabLimit();
+setupPageIndicator();
 setupToolsetAutoUpdate();
 setupNativeHost({
   onConnected: (params) => setTabLimit(params?.maxTabs),
   onDisconnected: () => {
+    clearAllPageIndicators();
     stopAllScreencasts().catch(() => {});
   },
 });

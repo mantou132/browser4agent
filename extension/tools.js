@@ -1,3 +1,4 @@
+import { withPageIndicatorHidden } from './bg/page-indicator.js';
 import { debuggerDetach, debuggerSendCommand, isDebuggerAttached } from './debugger.js';
 import { exec } from './execute-in-bg.js';
 import { assertUrlAllowed, getBlockedDomains, isUrlBlocked } from './shared/access-control.js';
@@ -488,35 +489,37 @@ export async function screenshotTab(tabId, options = {}) {
       captureOptions.quality = quality;
     }
     const prefixRegex = format === 'jpeg' ? /^data:image\/jpeg;base64,/i : /^data:image\/png;base64,/i;
-    // Firefox's captureTab renders any tab directly (including background or locked-screen windows)
-    // without switching the active tab.
-    if (typeof globalThis.browser?.tabs?.captureTab === 'function') {
-      const dataUrl = await globalThis.browser.tabs.captureTab(tabId, captureOptions);
-      return { image: dataUrl.replace(prefixRegex, '') };
-    }
-    // Background tabs are hidden too, so this also covers windows that are not visible (screen locked, minimized, covered)
-    let hidden = await isTabHidden(tabId);
-    // CDP renders hidden tabs without switching the user's view away
-    if (hidden && chrome.debugger) {
-      try {
-        return { image: await captureWithDebugger(tabId, format, quality) };
-      } catch {
-        // Tabs with DevTools open can't be attached; activate them instead
+    return await withPageIndicatorHidden(tabId, async () => {
+      // Firefox's captureTab renders any tab directly (including background or locked-screen windows)
+      // without switching the active tab.
+      if (typeof globalThis.browser?.tabs?.captureTab === 'function') {
+        const dataUrl = await globalThis.browser.tabs.captureTab(tabId, captureOptions);
+        return { image: dataUrl.replace(prefixRegex, '') };
       }
-    }
-    if (!tab.active) {
-      await chrome.tabs.update(tabId, { active: true });
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      hidden = await isTabHidden(tabId);
-    }
-    // captureVisibleTab silently returns the last stale frame while the window is not visible
-    if (hidden) {
-      throw new Error(
-        'the browser window is not visible (screen locked, minimized or covered); retry once it is shown',
-      );
-    }
-    const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, captureOptions);
-    return { image: dataUrl.replace(prefixRegex, '') };
+      // Background tabs are hidden too, so this also covers windows that are not visible (screen locked, minimized, covered)
+      let hidden = await isTabHidden(tabId);
+      // CDP renders hidden tabs without switching the user's view away
+      if (hidden && chrome.debugger) {
+        try {
+          return { image: await captureWithDebugger(tabId, format, quality) };
+        } catch {
+          // Tabs with DevTools open can't be attached; activate them instead
+        }
+      }
+      if (!tab.active) {
+        await chrome.tabs.update(tabId, { active: true });
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        hidden = await isTabHidden(tabId);
+      }
+      // captureVisibleTab silently returns the last stale frame while the window is not visible
+      if (hidden) {
+        throw new Error(
+          'the browser window is not visible (screen locked, minimized or covered); retry once it is shown',
+        );
+      }
+      const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, captureOptions);
+      return { image: dataUrl.replace(prefixRegex, '') };
+    });
   } catch (e) {
     throw new Error(`Failed to screenshot tab ${tabId}: ${e.message}`);
   }
