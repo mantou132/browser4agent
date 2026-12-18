@@ -1,4 +1,7 @@
-use std::sync::{Arc, Mutex};
+use std::{
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 
 use rmcp::{
     ErrorData as McpError, RoleServer, ServerHandler,
@@ -17,6 +20,10 @@ use crate::{page_store, peer::Peer};
 /// hidden from tools/list unless the extension reports `debuggerAvailable`.
 /// Keep in sync with SKILL.md.
 const CHROMIUM_ONLY_TOOLS: &[&str] = &["debugger_send_command", "debugger_detach"];
+const MIN_IDLE_TIMEOUT: Duration = Duration::from_secs(5);
+const DEFAULT_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
+const MAX_IDLE_TIMEOUT: Duration = Duration::from_secs(300);
+const MAX_TOTAL_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 
 /// Shared by MCP server instructions and the generated CLI Skill so both
 /// integrations teach agents the same shortest-path routing rules.
@@ -170,6 +177,12 @@ pub struct ExecuteTabToolParams {
     )]
     #[serde(default)]
     pub args: serde_json::Map<String, Value>,
+    #[schemars(
+        description = "Optional idle timeout in milliseconds (5000-300000, default 30000). \
+                       Resets whenever the page tool calls keepAlive(), up to 15 minutes total."
+    )]
+    #[serde(default)]
+    pub idle_timeout_ms: Option<u64>,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
@@ -351,7 +364,16 @@ impl BrowserMcpServer {
         &self,
         Parameters(p): Parameters<ExecuteTabToolParams>,
     ) -> Result<CallToolResult, McpError> {
-        self.call(
+        let idle_timeout = p
+            .idle_timeout_ms
+            .map(|ms| {
+                Duration::from_millis(ms.clamp(
+                    MIN_IDLE_TIMEOUT.as_millis() as u64,
+                    MAX_IDLE_TIMEOUT.as_millis() as u64,
+                ))
+            })
+            .unwrap_or(DEFAULT_IDLE_TIMEOUT);
+        self.call_with_timeout(
             "execute_tab_tool",
             json!({
                 "tabId": p.tab_id,
@@ -359,6 +381,7 @@ impl BrowserMcpServer {
                 "toolName": p.tool_name,
                 "args": p.args,
             }),
+            idle_timeout,
         )
         .await
     }
@@ -489,7 +512,20 @@ impl BrowserMcpServer {
     /// CallToolResult. Failures (extension handler threw, timeout, peer
     /// disconnected) are returned as readable tool text so the LLM sees them.
     async fn call(&self, method: &str, params: Value) -> Result<CallToolResult, McpError> {
-        match self.request_extension(method, params).await {
+        self.call_with_timeout(method, params, DEFAULT_IDLE_TIMEOUT)
+            .await
+    }
+
+    async fn call_with_timeout(
+        &self,
+        method: &str,
+        params: Value,
+        idle_timeout: Duration,
+    ) -> Result<CallToolResult, McpError> {
+        match self
+            .request_extension_with_timeout(method, params, idle_timeout)
+            .await
+        {
             Ok(mut resp) => {
                 if let Err(e) = page_store::offload_result(method, &mut resp) {
                     tracing::warn!("Failed to save tool result: {e}");
@@ -519,18 +555,22 @@ impl BrowserMcpServer {
         }
     }
 
-    /// Send a request to the extension and wait for the response (30s timeout).
+    /// Send a request to the extension and wait for the response (default 30s idle timeout).
     async fn request_extension(&self, method: &str, params: Value) -> Result<Value, String> {
-        match tokio::time::timeout(
-            std::time::Duration::from_secs(30),
-            self.peer.call(method, params),
-        )
-        .await
-        {
-            Ok(Ok(resp)) => Ok(resp),
-            Ok(Err(err)) => Err(err.to_string()),
-            Err(_) => Err("Timeout waiting for browser extension".to_string()),
-        }
+        self.request_extension_with_timeout(method, params, DEFAULT_IDLE_TIMEOUT)
+            .await
+    }
+
+    async fn request_extension_with_timeout(
+        &self,
+        method: &str,
+        params: Value,
+        idle_timeout: Duration,
+    ) -> Result<Value, String> {
+        self.peer
+            .call_with_idle_timeout(method, params, idle_timeout, MAX_TOTAL_TIMEOUT)
+            .await
+            .map_err(|err| err.to_string())
     }
 }
 

@@ -67,7 +67,7 @@ export function registerRpcHandlers(peer) {
   peer.handle('write_clipboard', (p) => navigator.clipboard?.writeText?.(p?.text || ''));
 
   const handleMcpTool = (name, handler, { getTabId, indicate } = {}) => {
-    peer.handle(name, async (params) => {
+    peer.handle(name, async (params, ctx) => {
       const tabId = getTabId ? await getTabId(params) : params?.tabId;
       touchTab(tabId);
       const target = await resolveAuditTarget(params, tabId);
@@ -75,9 +75,9 @@ export function registerRpcHandlers(peer) {
       const run = async () => {
         if (shouldIndicate && typeof tabId === 'number') {
           await assertTabAllowed(tabId);
-          return withTabIndicator(tabId, () => handler(params, tabId));
+          return withTabIndicator(tabId, () => handler(params, tabId, ctx));
         }
-        return handler(params, tabId);
+        return handler(params, tabId, ctx);
       };
       try {
         const result = await run();
@@ -102,9 +102,14 @@ export function registerRpcHandlers(peer) {
   handleMcpTool('get_cookies', (p) => getCookies(p.url));
   handleMcpTool('get_errors', (p) => getErrors(p.tabId));
   handleMcpTool('execute_script', (p) => executeScript(p.tabId, p.funcStr, p.args), { indicate: true });
-  handleMcpTool('execute_tab_tool', (p) => executeTabTool(p.tabId, p.toolsetId, p.toolName, p.args), {
-    indicate: true,
-  });
+  handleMcpTool(
+    'execute_tab_tool',
+    (p, _tabId, ctx) =>
+      executeTabTool(p.tabId, p.toolsetId, p.toolName, p.args, {
+        onKeepAlive: () => ctx.emit({ type: 'keep_alive' }),
+      }),
+    { indicate: true },
+  );
   handleMcpTool('execute_script_in_background', (p) => executeScriptInBackground(p.funcStr, p.args));
   handleMcpTool('get_local_storage', (p) => getLocalStorage(p.tabId));
   handleMcpTool('screenshot_tab', (p) => screenshotTab(p.tabId, p));

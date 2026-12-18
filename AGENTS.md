@@ -54,7 +54,7 @@
 - `extension/shared/devtools-tracker.js`：追踪开着 DevTools 的 tab（devtools 页经 `devtools-alive` 端口上报，断开即关闭），`read_tab` 结果据此标注 `devtoolsOpen`
 - `extension/shared/storage-keys.js`：扩展全部 `chrome.storage.local` 键的集中注册表；显式列出旧工具键与带功能前缀/schema 版本的新键，并检查重复 value，禁止在功能模块中散落裸字符串键
 - `extension/shared/tool-store.js`：工具集、工具启用状态和收藏状态的共享 Store，并负责与 `chrome.storage.local` 双向同步
-- `extension/tools.js`：MCP 工具实现
+- `extension/tools.js`：MCP 工具实现（`executeTabTool` 通过 ISOLATED-world `b4a-keep-alive` 桥向页面工具注入 `{ keepAlive }` 回调，配合 `src/peer.rs` 的 idle-timeout 续期支持长耗时页面工具）
 - `extension/sandbox-globals.js`：execute_script_in_background 沙箱的全局安装函数（经 Function.toString() 注入 QuickJS，必须保持自包含，且在 extension.config.mjs 中排除 swc 转译）：`chrome`/`browser`/`debuggerEvents` 统一经单一 `__invoke` 桥、定时器（主函数返回即丢弃未触发的）、console 捕获（随结果以 `logs` 返回）、queueMicrotask、基础 URL/URLSearchParams
 - `extension/debugger.js`：CDP 调试会话，per-tab 事件 ring buffer 桥接 chrome.debugger 的 push 和 MCP 的 pull；快照以惰性函数暴露为 execute_script_in_background QuickJS 里的全局 `debuggerEvents()`，脚本调用时才序列化；attach 状态经 storage.session 在 SW 重启后恢复。MCP 侧只有 `debugger_send_command`（自动 attach）和 `debugger_detach` 两个工具（Chromium only，见 `CHROMIUM_ONLY_TOOLS`）
 - `extension/screencast.js` + `src/screencast.rs`：面向本地客户端（如 AgentDeck）的 Chromium CDP `Page.startScreencast` 实时推流与快速点击服务，通过 `GET /screencast`（长度前缀二进制帧流）与 `POST /screencast/input` 提供（均拒绝带 `Origin` 头，不暴露到 `/mcp` 工具列表），连接断开自动停止推流并按引用计数释放 CDP attach

@@ -41,7 +41,7 @@ function applyIndicatorInPage(action) {
   if (existing && action.gen != null && action.gen < existing.gen) return;
 
   let ctrl = existing;
-  if (!ctrl || !ctrl.host.isConnected) {
+  if (!ctrl?.host.isConnected) {
     existing?.destroy();
 
     const host = document.createElement('div');
@@ -139,7 +139,8 @@ function applyIndicatorInPage(action) {
 
     const spinKeyframes = [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }];
     const spinOpts = { duration: 3600, iterations: Infinity, easing: 'linear' };
-    const bloomSpin = typeof bloom.spinner.animate === 'function' ? bloom.spinner.animate(spinKeyframes, spinOpts) : null;
+    const bloomSpin =
+      typeof bloom.spinner.animate === 'function' ? bloom.spinner.animate(spinKeyframes, spinOpts) : null;
     const rimSpin = typeof rim.spinner.animate === 'function' ? rim.spinner.animate(spinKeyframes, spinOpts) : null;
 
     let breatheAnim = null;
@@ -165,10 +166,11 @@ function applyIndicatorInPage(action) {
     const startBreathe = (minOpacity, maxOpacity, duration) => {
       if (breatheAnim) breatheAnim.cancel();
       if (typeof bloom.el.animate === 'function') {
-        breatheAnim = bloom.el.animate(
-          [{ opacity: minOpacity }, { opacity: maxOpacity }, { opacity: minOpacity }],
-          { duration, iterations: Infinity, easing: 'ease-in-out' },
-        );
+        breatheAnim = bloom.el.animate([{ opacity: minOpacity }, { opacity: maxOpacity }, { opacity: minOpacity }], {
+          duration,
+          iterations: Infinity,
+          easing: 'ease-in-out',
+        });
       }
     };
 
@@ -197,10 +199,13 @@ function applyIndicatorInPage(action) {
         requestAnimationFrame(() => {
           root.style.opacity = '0.85';
         });
-        cooldownTimer = setTimeout(() => {
-          cooldownTimer = null;
-          ctrl.fadeOut();
-        }, Math.max(0, cooldownMs));
+        cooldownTimer = setTimeout(
+          () => {
+            cooldownTimer = null;
+            ctrl.fadeOut();
+          },
+          Math.max(0, cooldownMs),
+        );
       },
       fadeOut() {
         clearTimers();
