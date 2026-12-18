@@ -25,7 +25,7 @@ use tokio::{
 use crate::{
     constant::{
         BIND_ADDRESS, INSTALL_TOOLSET_PATH, MCP_PATH, SCREENCAST_INPUT_PATH, SCREENCAST_PATH,
-        YIELD_PATH,
+        SUBSCRIBE_TOOLSET_PATH, YIELD_PATH,
     },
     logger,
     mcp_server::{BrowserMcpServer, Capabilities, SharedCapabilities},
@@ -152,6 +152,7 @@ impl HostController {
         );
         let controller = self.clone();
         let install_peer = self.peer.clone();
+        let subscribe_peer = self.peer.clone();
         let screencast_hub = self.screencast.clone();
         let screencast_caps = self.caps.clone();
         let input_peer = self.peer.clone();
@@ -171,6 +172,15 @@ impl HostController {
                     move |headers: HeaderMap, Json(req): Json<InstallToolsetRequest>| {
                         let peer = install_peer.clone();
                         async move { handle_install_toolset(headers, peer, req).await }
+                    },
+                ),
+            )
+            .route(
+                SUBSCRIBE_TOOLSET_PATH,
+                post(
+                    move |headers: HeaderMap, Json(req): Json<SubscribeToolsetRequest>| {
+                        let peer = subscribe_peer.clone();
+                        async move { handle_subscribe_toolset(headers, peer, req).await }
                     },
                 ),
             )
@@ -269,10 +279,16 @@ struct InstallToolsetRequest {
     content: String,
 }
 
-async fn handle_install_toolset(
+#[derive(Deserialize)]
+struct SubscribeToolsetRequest {
+    source: String,
+}
+
+async fn forward_local_rpc(
     headers: HeaderMap,
     peer: Peer,
-    req: InstallToolsetRequest,
+    method: &str,
+    params: Value,
 ) -> (StatusCode, Json<Value>) {
     if headers.contains_key(header::ORIGIN) {
         return (
@@ -280,15 +296,7 @@ async fn handle_install_toolset(
             Json(json!({ "error": "Cross-origin requests are not allowed" })),
         );
     }
-    match tokio::time::timeout(
-        Duration::from_secs(30),
-        peer.call(
-            "install_local_toolset",
-            json!({ "filename": req.filename, "content": req.content }),
-        ),
-    )
-    .await
-    {
+    match tokio::time::timeout(Duration::from_secs(30), peer.call(method, params)).await {
         Ok(Ok(result)) => (StatusCode::OK, Json(result)),
         Ok(Err(err)) => (
             StatusCode::BAD_REQUEST,
@@ -299,6 +307,34 @@ async fn handle_install_toolset(
             Json(json!({ "error": "Timeout waiting for browser extension" })),
         ),
     }
+}
+
+async fn handle_install_toolset(
+    headers: HeaderMap,
+    peer: Peer,
+    req: InstallToolsetRequest,
+) -> (StatusCode, Json<Value>) {
+    forward_local_rpc(
+        headers,
+        peer,
+        "install_local_toolset",
+        json!({ "filename": req.filename, "content": req.content }),
+    )
+    .await
+}
+
+async fn handle_subscribe_toolset(
+    headers: HeaderMap,
+    peer: Peer,
+    req: SubscribeToolsetRequest,
+) -> (StatusCode, Json<Value>) {
+    forward_local_rpc(
+        headers,
+        peer,
+        "subscribe_toolset",
+        json!({ "source": req.source }),
+    )
+    .await
 }
 
 async fn handle_yield(headers: HeaderMap, controller: HostController) -> StatusCode {

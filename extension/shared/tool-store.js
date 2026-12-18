@@ -1,8 +1,8 @@
 import { createStore } from '@mantou/gem/lib/store';
-import { loadToolsetContent } from './loader.js';
-import { marketApi } from './market-api.js';
+import { installToolset, loadToolset, loadToolsetContent } from './loader.js';
+import { MARKET_API, marketApi } from './market-api.js';
 import { localStorageKeys } from './storage-keys.js';
-import { isToolEnabled as isToolEnabledFromState, isToolsetLiked, toolKey } from './toolsets.js';
+import { getToolsetId, isToolEnabled as isToolEnabledFromState, isToolsetLiked, toolKey } from './toolsets.js';
 
 const toolStorageKeys = Object.freeze({
   toolsets: localStorageKeys.toolsets,
@@ -61,6 +61,38 @@ export async function installLocalToolset(content, filename) {
   const id = `local:${meta.name}`;
   const { updated } = await addToolset({ ...meta, id, url: '', type: 'local', enabled: true, tools });
   return { id, name: meta.name, toolCount: tools.length, updated };
+}
+
+export async function subscribeToolset(source) {
+  const trimmed = String(source || '').trim();
+  if (!trimmed) throw new Error('Toolset name or URL is required');
+  const isUrl = /^https?:\/\//i.test(trimmed);
+  const url = isUrl ? trimmed : `${MARKET_API}/api/toolsets/${encodeURIComponent(trimmed)}`;
+  const id = getToolsetId(url);
+  const { toolsets } = await getToolConfig();
+  const existing = toolsets.find((t) => t.id === id);
+  if (existing) {
+    if (!existing.enabled) {
+      const next = toolsets.map((t) => (t.id === id ? { ...t, enabled: true } : t));
+      await persist({ toolsets: next });
+    }
+    return {
+      id,
+      name: existing.name || trimmed,
+      toolCount: Array.isArray(existing.tools) ? existing.tools.length : 0,
+      alreadySubscribed: true,
+    };
+  }
+  const { meta, tools } = isUrl ? await loadToolset(url) : await installToolset(url);
+  const { updated } = await addToolset({
+    ...meta,
+    id,
+    url,
+    type: isUrl ? 'custom' : 'community',
+    enabled: true,
+    tools,
+  });
+  return { id, name: meta.name, toolCount: tools.length, updated, alreadySubscribed: false };
 }
 
 export async function removeToolset(id) {
