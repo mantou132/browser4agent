@@ -58,22 +58,17 @@ pub(crate) struct CliArgs {
 
     /// Run setup non-interactively: install the Native Messaging Host, then
     /// Skills, MCP settings, or nothing else.
-    #[arg(long, value_enum, value_name = "TARGET", conflicts_with_all = ["tool", "input", "stdin", "install_toolset", "subscribe_toolset", "allow_url"])]
+    #[arg(long, value_enum, value_name = "TARGET", conflicts_with_all = ["tool", "input", "stdin", "install_toolset", "subscribe_toolset"])]
     pub(crate) setup: Option<SetupChoice>,
 
     /// Install or update a local private toolset file (.json, .js, .ts) in the
     /// active browser extension without publishing to the market.
-    #[arg(long, value_name = "PATH", conflicts_with_all = ["tool", "input", "stdin", "setup", "subscribe_toolset", "allow_url"])]
+    #[arg(long, value_name = "PATH", conflicts_with_all = ["tool", "input", "stdin", "setup", "subscribe_toolset"])]
     install_toolset: Option<PathBuf>,
 
-    /// Subscribe to a community toolset by Market name (e.g. "Google Flow Tools"),
-    /// or a direct URL when paired with --allow-url.
+    /// Subscribe to a toolset by Market name (e.g. "Google Flow Tools") or URL.
     #[arg(long, value_name = "NAME_OR_URL", conflicts_with_all = ["tool", "input", "stdin", "setup", "install_toolset"])]
     subscribe_toolset: Option<String>,
-
-    /// Allow --subscribe-toolset to fetch from an arbitrary http(s) URL outside the Market.
-    #[arg(long, requires = "subscribe_toolset")]
-    allow_url: bool,
 }
 
 pub(crate) fn parse(args: Vec<OsString>) -> Result<CliArgs> {
@@ -89,7 +84,7 @@ pub(crate) async fn run(args: CliArgs) -> Result<()> {
         return install_local_toolset(&path).await;
     }
     if let Some(source) = args.subscribe_toolset {
-        return subscribe_toolset(&source, args.allow_url).await;
+        return subscribe_toolset(&source).await;
     }
     match (args.help, args.tool.as_deref()) {
         (true, None) => {
@@ -178,22 +173,11 @@ async fn install_local_toolset(path: &PathBuf) -> Result<()> {
     Ok(())
 }
 
-fn validate_subscribe_source(source: &str, allow_url: bool) -> Result<&str> {
-    let trimmed = source.trim();
-    if trimmed.is_empty() {
+async fn subscribe_toolset(source: &str) -> Result<()> {
+    let source = source.trim();
+    if source.is_empty() {
         bail!("toolset name or URL cannot be empty");
     }
-    let is_url = trimmed.starts_with("http://") || trimmed.starts_with("https://");
-    if is_url && !allow_url {
-        bail!(
-            "subscribing from an arbitrary URL requires --allow-url; pass a Market toolset name instead"
-        );
-    }
-    Ok(trimmed)
-}
-
-async fn subscribe_toolset(source: &str, allow_url: bool) -> Result<()> {
-    let source = validate_subscribe_source(source, allow_url)?;
     let json = post_local_json(
         SUBSCRIBE_TOOLSET_PATH,
         &json!({ "source": source }),
@@ -341,17 +325,4 @@ mod tests {
         fs::remove_file(path).unwrap();
     }
 
-    #[test]
-    fn validate_subscribe_source_checks_url_flag() {
-        assert_eq!(
-            validate_subscribe_source("  Google Flow Tools  ", false).unwrap(),
-            "Google Flow Tools"
-        );
-        assert!(validate_subscribe_source("https://example.com/toolset.js", false).is_err());
-        assert_eq!(
-            validate_subscribe_source("https://example.com/toolset.js", true).unwrap(),
-            "https://example.com/toolset.js"
-        );
-        assert!(validate_subscribe_source("   ", false).is_err());
-    }
 }
