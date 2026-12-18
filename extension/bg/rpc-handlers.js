@@ -13,10 +13,10 @@ import {
   readTab,
   screenshotTab,
 } from '../tools.js';
-import { beginTabIndicator, clearTabIndicatorIfIdle, endTabIndicator } from './page-indicator.js';
+import { clearTabIndicatorIfIdle, withTabIndicator } from './page-indicator.js';
 import { touchTab } from './tab-limit.js';
 
-async function resolveAuditTarget(params) {
+async function resolveAuditTarget(params, tabId) {
   if (typeof params?.url === 'string' && params.url) {
     try {
       return new URL(params.url).hostname || params.url;
@@ -24,12 +24,12 @@ async function resolveAuditTarget(params) {
       return params.url;
     }
   }
-  if (params?.tabId != null) {
+  if (tabId != null) {
     try {
-      const tab = await chrome.tabs.get(params.tabId);
-      if (tab?.url) return new URL(tab.url).hostname || `tab #${params.tabId}`;
+      const tab = await chrome.tabs.get(tabId);
+      if (tab?.url) return new URL(tab.url).hostname || `tab #${tabId}`;
     } catch {}
-    return `tab #${params.tabId}`;
+    return `tab #${tabId}`;
   }
   return '';
 }
@@ -66,32 +66,26 @@ export function registerRpcHandlers(peer) {
   peer.handle('open_side_panel', (p) => chrome.sidePanel?.open?.(p || {}));
   peer.handle('write_clipboard', (p) => navigator.clipboard?.writeText?.(p?.text || ''));
 
-  const handleMcpTool = (name, handler, { indicate } = {}) => {
+  const handleMcpTool = (name, handler, { getTabId, indicate } = {}) => {
     peer.handle(name, async (params) => {
-      let tabId = params?.tabId;
+      const tabId = getTabId ? await getTabId(params) : params?.tabId;
       touchTab(tabId);
-      const target = await resolveAuditTarget(params);
-      let indicated = false;
-      try {
-        const shouldIndicate = typeof indicate === 'function' ? indicate(params) : Boolean(indicate);
-        if (shouldIndicate) {
-          if (typeof tabId !== 'number' && name === 'read_active_tab') {
-            tabId = await resolveActiveTabId();
-          }
-          if (typeof tabId === 'number') {
-            await assertTabAllowed(tabId);
-            beginTabIndicator(tabId);
-            indicated = true;
-          }
+      const target = await resolveAuditTarget(params, tabId);
+      const shouldIndicate = typeof indicate === 'function' ? indicate(params) : Boolean(indicate);
+      const run = async () => {
+        if (shouldIndicate && typeof tabId === 'number') {
+          await assertTabAllowed(tabId);
+          return withTabIndicator(tabId, () => handler(params, tabId));
         }
-        const result = await handler(params);
+        return handler(params, tabId);
+      };
+      try {
+        const result = await run();
         recordToolCall({ tool: name, target, ok: true }).catch(() => {});
         return result;
       } catch (e) {
         recordToolCall({ tool: name, target, ok: false, error: e?.message || String(e) }).catch(() => {});
         throw e;
-      } finally {
-        if (indicated) endTabIndicator(tabId);
       }
     });
   };
@@ -101,7 +95,8 @@ export function registerRpcHandlers(peer) {
   handleMcpTool('read_tab', (p) => readTab(p.tabId, { toolsOnly: Boolean(p.toolsOnly) }), {
     indicate: (p) => !p?.toolsOnly,
   });
-  handleMcpTool('read_active_tab', (p) => readActiveTab({ toolsOnly: Boolean(p?.toolsOnly) }), {
+  handleMcpTool('read_active_tab', (p, tabId) => readActiveTab({ toolsOnly: Boolean(p?.toolsOnly), tabId }), {
+    getTabId: resolveActiveTabId,
     indicate: (p) => !p?.toolsOnly,
   });
   handleMcpTool('get_cookies', (p) => getCookies(p.url));
