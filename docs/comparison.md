@@ -1,7 +1,5 @@
 # How browser4agent Compares
 
-[English](./comparison.md) | [中文](./comparison.zh-CN.md)
-
 People often ask how `browser4agent` differs from Playwright MCP, Chrome DevTools MCP, Claude in Chrome, or standalone AI browsers. Each solves a different problem — and in many developer setups they complement each other.
 
 ## At a Glance
