@@ -21,6 +21,8 @@
 - **Built for web developers.** Inspect page errors, cookies, localStorage and screenshots, with Chrome DevTools Protocol access for network bodies and low-level debugging ([case studies](./docs/cases.md)).
 - **Local and private.** The Native Host and browser extension communicate directly on your machine — no cloud relay and no telemetry.
 
+See [How browser4agent compares](./docs/comparison.md) for a side-by-side breakdown against Playwright MCP, Chrome DevTools MCP, Claude in Chrome and AI browsers.
+
 ## Install
 
 1. Install the extension from your browser's store ([Chrome](https://chromewebstore.google.com/detail/cddjomjjojijahpjngcfebapepdecaff) · [Edge](https://microsoftedge.microsoft.com/addons/detail/kgofhkkibnooojbchfppjblmajdcboib) · [Firefox](https://addons.mozilla.org/firefox/addon/browser4agent@xianqiao.wang)).
