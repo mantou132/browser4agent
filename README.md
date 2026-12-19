@@ -7,7 +7,7 @@
 [![Firefox Add-ons](https://img.shields.io/badge/Firefox%20Add--ons-install-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/firefox/addon/browser4agent@xianqiao.wang)
 [![GitHub Release](https://img.shields.io/github/v/release/mantou132/browser4agent?style=for-the-badge&logo=github&color=181717)](https://github.com/mantou132/browser4agent/releases/latest)
 
-**Let any AI agent use your real browser.** Claude Code, Codex, Cursor, VS Code, Zed and Antigravity connect through MCP or a CLI Skill to Chrome, Edge or Firefox — using your existing tabs and logged-in sessions.
+**Let any AI agent use your real browser.** Claude Code, Codex, Cursor, VS Code, Zed and Antigravity connect through MCP or a CLI Skill to Chrome, Edge or Firefox — using your existing tabs and logged-in sessions. Plus page tools: Tampermonkey for the AI era.
 
 ![Claude Code driving the browser via browser4agent](./docs/preview.png)
 
@@ -104,9 +104,10 @@ Only one browser or profile is active at a time (on `127.0.0.1:39271`); other op
 
 Page tools are site-specific capabilities that run in the context of the current tab.
 
-- **Subscribe to toolsets** from the in-extension marketplace, or paste a toolset URL in settings. Available tools are filtered by the current tab's URL.
-- **Build and share toolsets** in [browser4agent-toolsets](https://github.com/mantou132/browser4agent-toolsets). Community submissions are reviewed through public pull requests.
-- **Use WebMCP** when a site exposes its own tools through the [WebMCP API][webmcp].
+- **Subscribe to toolsets** from the in-extension marketplace, via `browser4agent --subscribe-toolset`, or by pasting a toolset URL in settings. Available tools are filtered by the current tab's URL.
+- **Pair with companion Skills** from [browser4agent-toolsets](https://github.com/mantou132/browser4agent-toolsets) (`npx skills add mantou132/browser4agent-toolsets`) for multi-step site workflows such as `gemini-task` and `google-flow`. Community toolsets and skills are reviewed through public pull requests.
+- **Run long tasks without polling** — page tools receive a `keepAlive()` callback that renews the idle timeout (default 30s, configurable via `idle_timeout_ms`, up to 15 minutes total) in a single tool call.
+- **Use WebMCP** when a site exposes its own tools through the [WebMCP API][webmcp] (`document.modelContext.registerTool`).
 
 ![An agent summarizing the YouTube talk in the current tab with the get_transcript page tool](./docs/page-tools.png)
 
@@ -119,11 +120,13 @@ browser4agent --tool list_tabs
 browser4agent --tool read_tab --input '{"tab_id": 123}'
 echo '{"tab_id":123}' | browser4agent --tool read_tab --stdin
 browser4agent --tool read_tab --help   # inspect a tool's input schema
+browser4agent --subscribe-toolset "Gemini Task Tools"   # subscribe by market name or URL
 ```
 
 ## Security
 
 - **Prompt injection is the main risk.** Pages the agent reads can contain instructions aimed at it, and the agent holds your browser's powers: cookies, logged-in sessions and scripts in any tab. Use an agent that asks before running tools, and don't let it browse untrusted content unattended.
+- **Built-in guardrails.** You can block sensitive domains or `URLPattern`s in extension settings so agents cannot read or script those tabs. Active tabs show an in-page indicator while an agent is operating them, and extension settings keep a session log of the 50 most recent tool calls.
 - **Page tools are scripts that run in your pages.** Only subscribe to toolsets you trust. The market shows every tool's code before you subscribe or update, and community toolsets are reviewed in public pull requests.
 - **Who can reach the bridge.** The Native Host serves MCP on `127.0.0.1:39271` only and rejects requests whose `Host` isn't loopback, which blocks DNS rebinding. Web pages can't call it: it accepts only `application/json` requests, which need a CORS preflight it never grants. Any program running as your user can call it — the same trust boundary as your browser profile on disk.
 
