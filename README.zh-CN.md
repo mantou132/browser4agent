@@ -73,8 +73,7 @@ Agent 能得到：
 Agent 可以调用作用于当前标签页的工具。来源有两种：
 
 - **订阅工具集** —— 在扩展内置的市场订阅、通过 `browser4agent --subscribe-toolset` 订阅，或在设置里粘贴任意 URL，可用工具会按标签页 URL 自动筛选。社区工具集与配套 Skill 维护在 [browser4agent-toolsets](https://github.com/mantou132/browser4agent-toolsets)（可通过 `npx skills add mantou132/browser4agent-toolsets` 安装 `gemini-task`、`google-flow` 等多步工作流），欢迎提交 PR。
-- **长任务支持** —— 页面工具可接收 `keepAlive()` 回调，在单次工具调用内持续续期空闲超时（默认 30 秒，可通过 `idle_timeout_ms` 调整，最长 15 分钟），避免反复轮询。
-- **开发者提供** —— 页面作者通过 [WebMCP][webmcp] API（`document.modelContext.registerTool`）主动注册的工具。
+- **开发者提供** —— 页面作者通过 [WebMCP][webmcp] API 主动注册的工具。
 
 ![Agent 通过 get_transcript 页面工具总结当前标签页里的 YouTube 演讲](./docs/page-tools.png)
 

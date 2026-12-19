@@ -106,8 +106,7 @@ Page tools are site-specific capabilities that run in the context of the current
 
 - **Subscribe to toolsets** from the in-extension marketplace, via `browser4agent --subscribe-toolset`, or by pasting a toolset URL in settings. Available tools are filtered by the current tab's URL.
 - **Pair with companion Skills** from [browser4agent-toolsets](https://github.com/mantou132/browser4agent-toolsets) (`npx skills add mantou132/browser4agent-toolsets`) for multi-step site workflows such as `gemini-task` and `google-flow`. Community toolsets and skills are reviewed through public pull requests.
-- **Run long tasks without polling** — page tools receive a `keepAlive()` callback that renews the idle timeout (default 30s, configurable via `idle_timeout_ms`, up to 15 minutes total) in a single tool call.
-- **Use WebMCP** when a site exposes its own tools through the [WebMCP API][webmcp] (`document.modelContext.registerTool`).
+- **Use WebMCP** when a site exposes its own tools through the [WebMCP API][webmcp].
 
 ![An agent summarizing the YouTube talk in the current tab with the get_transcript page tool](./docs/page-tools.png)
 
