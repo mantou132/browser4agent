@@ -40,10 +40,66 @@ struct TabStream {
     tx: watch::Sender<Option<ScreencastEvent>>,
 }
 
+#[cfg(target_os = "macos")]
+pub fn wake_display_briefly() {
+    // Declares user activity to wake a sleeping macOS display (restoring
+    // CoreDisplay VSync for Chromium's compositor while staying locked); stdio
+    // is redirected to null so the native messaging pipe is never touched, and
+    // the process self-exits after 5 seconds and is reaped in the background.
+    if let Ok(mut child) = tokio::process::Command::new("/usr/bin/caffeinate")
+        .args(["-u", "-t", "5"])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+    {
+        tokio::spawn(async move {
+            let _ = child.wait().await;
+        });
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn wake_display_briefly() {}
+
+/// Holds a cross-platform display-awake assertion while at least one
+/// screencast stream is active (and wakes an already-asleep macOS display).
+struct DisplayAwakeGuard {
+    _stop: Option<std::sync::mpsc::Sender<()>>,
+}
+
+impl DisplayAwakeGuard {
+    fn acquire() -> Self {
+        wake_display_briefly();
+        let (tx, rx) = std::sync::mpsc::channel::<()>();
+        let spawned = std::thread::Builder::new()
+            .name("b4a-display-awake".into())
+            .spawn(move || {
+                let _inhibitor = keepawake::Builder::default()
+                    .display(true)
+                    .reason("browser4agent live screencast")
+                    .app_name("browser4agent")
+                    .app_reverse_domain("wang.xianqiao.browser4agent")
+                    .create()
+                    .ok();
+                let _ = rx.recv();
+            });
+        Self {
+            _stop: spawned.ok().map(|_| tx),
+        }
+    }
+}
+
+#[derive(Default)]
+struct HubState {
+    tabs: HashMap<i64, TabStream>,
+    display_guard: Option<DisplayAwakeGuard>,
+}
+
 #[derive(Clone)]
 pub struct ScreencastHub {
     peer: Peer,
-    tabs: Arc<Mutex<HashMap<i64, TabStream>>>,
+    state: Arc<Mutex<HubState>>,
     next_generation: Arc<AtomicU64>,
 }
 
@@ -51,7 +107,7 @@ impl ScreencastHub {
     pub fn new(peer: Peer) -> Self {
         Self {
             peer,
-            tabs: Arc::default(),
+            state: Arc::default(),
             next_generation: Arc::default(),
         }
     }
@@ -64,8 +120,8 @@ impl ScreencastHub {
             return;
         };
         let tx = {
-            let tabs = self.tabs.lock().expect("lock poisoned");
-            tabs.get(&tab_id).map(|entry| entry.tx.clone())
+            let state = self.state.lock().expect("lock poisoned");
+            state.tabs.get(&tab_id).map(|entry| entry.tx.clone())
         };
         let Some(tx) = tx else {
             return;
@@ -93,16 +149,27 @@ impl ScreencastHub {
             .and_then(Value::as_str)
             .filter(|s| !s.is_empty())
             .map(str::to_string);
-        let removed = self.tabs.lock().expect("lock poisoned").remove(&tab_id);
+        let (removed, _released_guard) = {
+            let mut state = self.state.lock().expect("lock poisoned");
+            let removed = state.tabs.remove(&tab_id);
+            let guard = state
+                .tabs
+                .is_empty()
+                .then(|| state.display_guard.take())
+                .flatten();
+            (removed, guard)
+        };
         if let Some(entry) = removed {
             let _ = entry.tx.send_replace(Some(ScreencastEvent::Ended(error)));
         }
     }
 
     pub fn stop_all(&self) {
-        let drained: Vec<(i64, TabStream)> = {
-            let mut tabs = self.tabs.lock().expect("lock poisoned");
-            tabs.drain().collect()
+        let (drained, _released_guard): (Vec<(i64, TabStream)>, Option<DisplayAwakeGuard>) = {
+            let mut state = self.state.lock().expect("lock poisoned");
+            let drained = state.tabs.drain().collect();
+            let guard = state.display_guard.take();
+            (drained, guard)
         };
         for (tab_id, entry) in drained {
             let _ = entry.tx.send_replace(Some(ScreencastEvent::Ended(Some(
@@ -114,14 +181,14 @@ impl ScreencastHub {
     }
 
     fn subscribe(&self, tab_id: i64) -> (bool, u64, watch::Receiver<Option<ScreencastEvent>>) {
-        let mut tabs = self.tabs.lock().expect("lock poisoned");
-        if let Some(entry) = tabs.get_mut(&tab_id) {
+        let mut state = self.state.lock().expect("lock poisoned");
+        if let Some(entry) = state.tabs.get_mut(&tab_id) {
             entry.viewers += 1;
             return (false, entry.generation, entry.tx.subscribe());
         }
         let generation = self.next_generation.fetch_add(1, Ordering::Relaxed) + 1;
         let (tx, rx) = watch::channel(None);
-        tabs.insert(
+        state.tabs.insert(
             tab_id,
             TabStream {
                 generation,
@@ -129,20 +196,23 @@ impl ScreencastHub {
                 tx,
             },
         );
+        if state.display_guard.is_none() {
+            state.display_guard = Some(DisplayAwakeGuard::acquire());
+        }
         (true, generation, rx)
     }
 
     fn release(&self, tab_id: i64, generation: u64, start_error: Option<String>) {
-        let stop_tab = {
-            let mut tabs = self.tabs.lock().expect("lock poisoned");
-            let Some(entry) = tabs.get_mut(&tab_id) else {
+        let (stop_tab, _released_guard) = {
+            let mut state = self.state.lock().expect("lock poisoned");
+            let Some(entry) = state.tabs.get_mut(&tab_id) else {
                 return;
             };
             if entry.generation != generation {
                 return;
             }
-            if let Some(err) = start_error {
-                let removed = tabs.remove(&tab_id);
+            let stop_tab = if let Some(err) = start_error {
+                let removed = state.tabs.remove(&tab_id);
                 if let Some(entry) = removed {
                     let _ = entry
                         .tx
@@ -152,12 +222,18 @@ impl ScreencastHub {
             } else {
                 entry.viewers = entry.viewers.saturating_sub(1);
                 if entry.viewers == 0 {
-                    tabs.remove(&tab_id);
+                    state.tabs.remove(&tab_id);
                     true
                 } else {
                     false
                 }
-            }
+            };
+            let guard = state
+                .tabs
+                .is_empty()
+                .then(|| state.display_guard.take())
+                .flatten();
+            (stop_tab, guard)
         };
         if stop_tab {
             self.peer
@@ -539,13 +615,21 @@ mod tests {
         assert_ne!(gen1, gen2);
         let guard2 = StreamGuard::new(hub.clone(), 42, gen2);
 
-        // Dropping the stale guard must not tear down generation 2.
+        // Dropping the stale guard must not tear down generation 2 or its display guard.
         drop(guard1);
-        assert!(hub.tabs.lock().unwrap().contains_key(&42));
+        {
+            let state = hub.state.lock().unwrap();
+            assert!(state.tabs.contains_key(&42));
+            assert!(state.display_guard.is_some());
+        }
         assert!(sent.lock().unwrap().is_empty());
 
         drop(guard2);
-        assert!(!hub.tabs.lock().unwrap().contains_key(&42));
+        {
+            let state = hub.state.lock().unwrap();
+            assert!(!state.tabs.contains_key(&42));
+            assert!(state.display_guard.is_none());
+        }
         assert_eq!(sent.lock().unwrap().len(), 1);
     }
 

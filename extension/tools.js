@@ -529,6 +529,18 @@ export async function getLocalStorage(tabId) {
   }
 }
 
+const CAPTURE_VISIBLE_TAB_TIMEOUT_MS = 3000;
+
+function withTimeout(promise, ms, message) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(message)), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
 export async function screenshotTab(tabId, options = {}) {
   if (tabId == null) throw new Error('tabId is required');
   try {
@@ -568,8 +580,22 @@ export async function screenshotTab(tabId, options = {}) {
           'the browser window is not visible (screen locked, minimized or covered); retry once it is shown',
         );
       }
-      const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, captureOptions);
-      return { image: dataUrl.replace(prefixRegex, '') };
+      try {
+        // On locked or headless displays, document.visibilityState can still report "visible"
+        // while captureVisibleTab hangs waiting for a compositor frame; fall back to CDP with
+        // focus emulation (matching screencast.js) instead of timing out the whole tool call.
+        const dataUrl = await withTimeout(
+          chrome.tabs.captureVisibleTab(tab.windowId, captureOptions),
+          CAPTURE_VISIBLE_TAB_TIMEOUT_MS,
+          'captureVisibleTab timed out',
+        );
+        return { image: dataUrl.replace(prefixRegex, '') };
+      } catch (e) {
+        if (chrome.debugger && e?.message === 'captureVisibleTab timed out') {
+          return { image: await captureWithDebugger(tabId, format, quality) };
+        }
+        throw e;
+      }
     });
   } catch (e) {
     throw new Error(`Failed to screenshot tab ${tabId}: ${e.message}`);
@@ -591,7 +617,17 @@ async function isTabHidden(tabId) {
 
 async function captureWithDebugger(tabId, format = 'jpeg', quality) {
   const wasAttached = await isDebuggerAttached(tabId);
+  let focusEnabled = false;
   try {
+    // Emulate focus so hidden/background/locked-screen tabs commit a compositor frame
+    // for Page.captureScreenshot (same mechanism used by screencast.js).
+    if (!wasAttached) {
+      await debuggerSendCommand(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: true })
+        .then(() => {
+          focusEnabled = true;
+        })
+        .catch(() => {});
+    }
     const params = { format };
     if (format === 'jpeg' && typeof quality === 'number') {
       params.quality = quality;
@@ -599,6 +635,11 @@ async function captureWithDebugger(tabId, format = 'jpeg', quality) {
     const { data } = await debuggerSendCommand(tabId, 'Page.captureScreenshot', params);
     return data;
   } finally {
-    if (!wasAttached) await debuggerDetach(tabId);
+    if (!wasAttached) {
+      if (focusEnabled) {
+        await debuggerSendCommand(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: false }).catch(() => {});
+      }
+      await debuggerDetach(tabId);
+    }
   }
 }
