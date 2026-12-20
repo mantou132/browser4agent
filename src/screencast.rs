@@ -300,6 +300,22 @@ fn screencast_body_stream(
     )
 }
 
+/// Nudge macOS WindowServer out of display sleep so Chromium's compositor
+/// produces frames for `screenshot_tab` and `screencast` even on locked/asleep
+/// screens. No-op on non-macOS platforms; stdio is redirected to null so the
+/// native messaging pipe is never touched.
+pub fn wake_display_for_capture() {
+    #[cfg(target_os = "macos")]
+    {
+        let _ = tokio::process::Command::new("/usr/bin/caffeinate")
+            .args(["-u", "-t", "5"])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn();
+    }
+}
+
 pub async fn handle_screencast(
     headers: HeaderMap,
     Query(query): Query<ScreencastQuery>,
@@ -318,6 +334,7 @@ pub async fn handle_screencast(
     let mut guard = StreamGuard::new(hub.clone(), query.tab_id, generation);
 
     if is_first {
+        wake_display_for_capture();
         let start = tokio::time::timeout(
             RPC_TIMEOUT,
             hub.peer.call(
