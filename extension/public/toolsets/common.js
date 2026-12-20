@@ -101,17 +101,22 @@ export async function fill_field_by_label({ label, value } = {}) {
 }
 
 /**
- * 将 Base64 内容作为文件写入文件输入控件，并触发 input/change 事件
+ * 将 Base64 内容作为文件写入文件输入控件，并触发 input/change 事件。仅适用于小文件（≤ 2MB）；视频等大文件请改用 CDP DOM.setFileInputFiles 直接传入本地文件路径，避免阻塞扩展消息通道
  * @pattern *://*:*\/*
  * @param {{ label?: string, filename: string, base64: string, mimeType?: string }} options
  * @param {string} [options.label] - 文件控件的 label、aria-label、name 或 id 关键词；页面只有一个文件控件时可省略
  * @param {string} options.filename - 文件名（包含扩展名）
- * @param {string} options.base64 - 文件内容的 Base64 编码（不含 data URL 前缀）
+ * @param {string} options.base64 - 文件内容的 Base64 编码（不含 data URL 前缀，原始文件不超过 2MB）
  * @param {string} [options.mimeType=application/octet-stream] - 文件 MIME 类型
  */
 export function upload_file({ label, filename, base64, mimeType = 'application/octet-stream' } = {}) {
   if (!filename) throw new Error('filename is required');
   if (typeof base64 !== 'string') throw new Error('base64 is required');
+  // Base64 inflates size by ~33%; cap at ~2MB raw to avoid hanging extension messaging
+  const MAX_BASE64_LENGTH = Math.ceil((2 * 1024 * 1024 * 4) / 3);
+  if (base64.length > MAX_BASE64_LENGTH) {
+    throw new Error('文件过大（超过 2MB 限制），请改用 CDP DOM.setFileInputFiles 直接传入本地文件路径');
+  }
 
   const inputs = [...document.deepQuerySelectorAll('>>> input[type="file"]')];
   if (!inputs.length) throw new Error('未找到文件输入控件');
