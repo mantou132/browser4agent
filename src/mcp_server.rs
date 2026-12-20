@@ -445,7 +445,6 @@ impl BrowserMcpServer {
         &self,
         Parameters(p): Parameters<ScreenshotTabParams>,
     ) -> Result<CallToolResult, McpError> {
-        crate::screencast::wake_display_briefly();
         let (format_str, mime_type) = match p.format {
             ImageFormat::Jpeg => ("jpeg", "image/jpeg"),
             ImageFormat::Png => ("png", "image/png"),
@@ -568,11 +567,30 @@ impl BrowserMcpServer {
         params: Value,
         idle_timeout: Duration,
     ) -> Result<Value, String> {
+        if needs_display_wake(method) {
+            crate::screencast::wake_display_briefly();
+        }
         self.peer
             .call_with_idle_timeout(method, params, idle_timeout, MAX_TOTAL_TIMEOUT)
             .await
             .map_err(|err| err.to_string())
     }
+}
+
+/// Methods that rely on Chromium's compositor / VSync (rAF, IntersectionObserver,
+/// SPA rendering, or screenshot capture) and can stall or return empty DOM on an
+/// asleep macOS display. Pure metadata / cleanup calls (`list_tabs`, `get_cookies`,
+/// `get_errors`, `debugger_detach`, etc.) are excluded so they don't wake screens.
+fn needs_display_wake(method: &str) -> bool {
+    matches!(
+        method,
+        "read_tab"
+            | "read_active_tab"
+            | "execute_script"
+            | "execute_tab_tool"
+            | "screenshot_tab"
+            | "debugger_send_command"
+    )
 }
 
 fn error_text_result(msg: &str) -> CallToolResult {
