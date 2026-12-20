@@ -112,11 +112,6 @@ export async function fill_field_by_label({ label, value } = {}) {
 export function upload_file({ label, filename, base64, mimeType = 'application/octet-stream' } = {}) {
   if (!filename) throw new Error('filename is required');
   if (typeof base64 !== 'string') throw new Error('base64 is required');
-  // Base64 inflates size by ~33%; cap at ~2MB raw to avoid hanging extension messaging
-  const MAX_BASE64_LENGTH = Math.ceil((2 * 1024 * 1024 * 4) / 3);
-  if (base64.length > MAX_BASE64_LENGTH) {
-    throw new Error('文件过大（超过 2MB 限制），请改用 CDP DOM.setFileInputFiles 直接传入本地文件路径');
-  }
 
   const inputs = [...document.deepQuerySelectorAll('>>> input[type="file"]')];
   if (!inputs.length) throw new Error('未找到文件输入控件');
