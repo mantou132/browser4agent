@@ -41,7 +41,24 @@ struct TabStream {
 }
 
 #[cfg(target_os = "macos")]
+const DISPLAY_WAKE_COOLDOWN: Duration = Duration::from_secs(5);
+
+#[cfg(target_os = "macos")]
 pub fn wake_display_briefly() {
+    use std::{sync::OnceLock, time::Instant};
+
+    static LAST_WAKE: OnceLock<Mutex<Option<Instant>>> = OnceLock::new();
+    let mut last = LAST_WAKE
+        .get_or_init(|| Mutex::new(None))
+        .lock()
+        .expect("lock poisoned");
+    let now = Instant::now();
+    if last.is_some_and(|prev| now.duration_since(prev) < DISPLAY_WAKE_COOLDOWN) {
+        return;
+    }
+    *last = Some(now);
+    drop(last);
+
     // Declares user activity to wake a sleeping macOS display (restoring
     // CoreDisplay VSync for Chromium's compositor while staying locked); stdio
     // is redirected to null so the native messaging pipe is never touched, and

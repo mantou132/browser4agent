@@ -340,6 +340,7 @@ impl BrowserMcpServer {
         &self,
         Parameters(p): Parameters<ExecuteScriptParams>,
     ) -> Result<CallToolResult, McpError> {
+        crate::screencast::wake_display_briefly();
         self.call(
             "execute_script",
             json!({
@@ -364,6 +365,7 @@ impl BrowserMcpServer {
         &self,
         Parameters(p): Parameters<ExecuteTabToolParams>,
     ) -> Result<CallToolResult, McpError> {
+        crate::screencast::wake_display_briefly();
         let idle_timeout = p
             .idle_timeout_ms
             .map(|ms| {
@@ -484,6 +486,7 @@ impl BrowserMcpServer {
         &self,
         Parameters(p): Parameters<DebuggerSendCommandParams>,
     ) -> Result<CallToolResult, McpError> {
+        crate::screencast::wake_display_briefly();
         self.call(
             "debugger_send_command",
             json!({
@@ -545,6 +548,7 @@ impl BrowserMcpServer {
         params: Value,
         inline: bool,
     ) -> Result<CallToolResult, McpError> {
+        crate::screencast::wake_display_briefly();
         match self.request_extension(method, params).await {
             Ok(mut resp) => {
                 if let Err(e) = page_store::offload_content(&mut resp, inline) {
