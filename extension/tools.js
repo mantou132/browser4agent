@@ -529,6 +529,18 @@ export async function getLocalStorage(tabId) {
   }
 }
 
+const CAPTURE_VISIBLE_TAB_TIMEOUT_MS = 3000;
+
+function withTimeout(promise, ms, message) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(message)), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
 export async function screenshotTab(tabId, options = {}) {
   if (tabId == null) throw new Error('tabId is required');
   try {
@@ -588,18 +600,6 @@ export async function screenshotTab(tabId, options = {}) {
   } catch (e) {
     throw new Error(`Failed to screenshot tab ${tabId}: ${e.message}`);
   }
-}
-
-const CAPTURE_VISIBLE_TAB_TIMEOUT_MS = 3000;
-
-function withTimeout(promise, ms, message) {
-  let timer;
-  return Promise.race([
-    promise,
-    new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new Error(message)), ms);
-    }),
-  ]).finally(() => clearTimeout(timer));
 }
 
 async function isTabHidden(tabId) {
