@@ -445,7 +445,7 @@ impl BrowserMcpServer {
         &self,
         Parameters(p): Parameters<ScreenshotTabParams>,
     ) -> Result<CallToolResult, McpError> {
-        crate::screencast::wake_display_for_capture();
+        crate::screencast::wake_display_briefly();
         let (format_str, mime_type) = match p.format {
             ImageFormat::Jpeg => ("jpeg", "image/jpeg"),
             ImageFormat::Png => ("png", "image/png"),
