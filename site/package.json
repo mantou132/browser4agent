@@ -1,0 +1,21 @@
+{
+  "name": "browser4agent-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "rsbuild dev",
+    "build": "rsbuild build",
+    "start": "gemkit start",
+    "check": "gemkit sync && tsc --noEmit",
+    "prepare": "gemkit sync"
+  },
+  "dependencies": {
+    "@mantou/gem": "^2.3.4",
+    "@mantou/gemkit": "^0.2.3"
+  },
+  "devDependencies": {
+    "@rsbuild/core": "^2.0.15",
+    "@types/node": "^22.13.10",
+    "typescript": "^5.8.0"
+  }
+}

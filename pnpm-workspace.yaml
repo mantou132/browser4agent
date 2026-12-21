@@ -2,6 +2,7 @@ packages:
   - extension
   - cf
   - toolset-parser
+  - site
 
 patchedDependencies:
   duoyun-ui: patches/duoyun-ui.patch

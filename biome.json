@@ -46,6 +46,12 @@
     }
   },
   "files": {
-    "includes": ["**", "!cf/worker-configuration.d.ts", "!extension/auto-import.d.ts", "!extension/public/vendor"]
+    "includes": [
+      "**",
+      "!cf/worker-configuration.d.ts",
+      "!extension/auto-import.d.ts",
+      "!extension/public/vendor",
+      "!site/.gemkit"
+    ]
   }
 }
