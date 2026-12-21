@@ -140,3 +140,7 @@ Browser for AI Agent processes browser data only to provide its core features â€
 - The extension contacts only the toolset market (listing, subscribing, liking and publishing toolsets) and the URLs of toolsets you subscribe to, without cookies. Market requests carry an anonymous random ID generated on install, used for likes and to verify who may update a published toolset; the market stores only its SHA-256 hash, and only for toolsets you publish.
 
 [webmcp]: https://webmachinelearning.github.io/webmcp/
+
+---
+
+MCP Registry: `mcp-name: io.github.mantou132/browser4agent`
