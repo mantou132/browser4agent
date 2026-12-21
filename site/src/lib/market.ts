@@ -1,4 +1,4 @@
-import { MARKET_API } from './constants';
+export const MARKET_API = 'https://browser4agent-market.709922234.workers.dev';
 
 export interface ToolsetAuthor {
   name: string;
@@ -58,6 +58,13 @@ export async function fetchToolsetList(): Promise<ToolsetSummary[]> {
   } catch {
     return [];
   }
+}
+
+export function getFeaturedToolsets(list: ToolsetSummary[], limit = 6): ToolsetSummary[] {
+  return list
+    .filter((ts) => ts.name !== 'Example Page Tools')
+    .toSorted((a, b) => b.installCount - a.installCount || b.toolsCount - a.toolsCount)
+    .slice(0, limit);
 }
 
 export async function fetchToolsetDetail(name: string): Promise<ToolsetDetail | null> {

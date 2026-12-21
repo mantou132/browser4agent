@@ -1,352 +1,390 @@
-import { adoptedStyle, css, GemElement, html, property, template } from '@mantou/gem';
 import { page } from '@mantou/gemkit';
-import { BENCHMARKS, FEATURES, REPO_URL, STORE_LINKS } from '../lib/constants';
-import { fetchToolsetList, type ToolsetSummary } from '../lib/market';
+import { localizePath } from '$gemkit/i18n';
+import { DOWNLOAD_URL, REPO_URL, STORE_LINKS } from '../lib/extension-store';
+import { fetchToolsetList, getFeaturedToolsets, type ToolsetSummary } from '../lib/market';
+
+const AGENTS = ['Claude Code', 'Cursor', 'Codex', 'VS Code', 'Zed', 'Antigravity'];
+
+const BENCHMARKS = [
+  {
+    task: 'Hacker News (~700 comments)',
+    b4a: 83918,
+    devtools: 201548,
+    playwright: 389996,
+    reduction: '-78%',
+    note: '719 comments with reply depth via get_thread',
+  },
+  {
+    task: 'GitHub PR (188 comments)',
+    b4a: 33255,
+    devtools: 100304,
+    playwright: 123042,
+    reduction: '-73%',
+    note: 'Full PR conversation & review threads in one call',
+  },
+  {
+    task: 'HN Front Page (30 stories)',
+    b4a: 3424,
+    devtools: 10049,
+    playwright: 13638,
+    reduction: '-75%',
+    note: 'Structured stories with scores, URLs, and counts',
+  },
+] as const;
 
 const style = css`
   :scope {
-    display: flex;
-    flex-direction: column;
-    gap: 4.5rem;
+    display: block;
+  }
+  .wrap {
+    width: min(1120px, 100% - 40px);
+    margin-inline: auto;
   }
 
+  /* Hero */
   .hero {
-    text-align: center;
-    max-width: 52rem;
-    margin: 1rem auto 0;
+    padding: 76px 0 64px;
+    border-bottom: 1px solid var(--line);
+    background: radial-gradient(60% 80% at 80% 0%, rgb(15 118 110 / 0.06), transparent 70%);
   }
-
-  .pill {
+  .hero .wrap {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 48px;
+    align-items: center;
+  }
+  .eyebrow {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    padding: 0.3rem 0.85rem;
+    gap: 8px;
+    padding: 4px 12px;
+    border: 1px solid var(--line);
     border-radius: 999px;
-    background: var(--b4a-accent-soft);
-    color: var(--b4a-accent);
-    font-size: 0.82rem;
-    font-weight: 600;
-    border: 1px solid rgba(79, 70, 229, 0.16);
+    background: var(--bg-2);
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 500;
   }
-
+  .eyebrow-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--accent);
+  }
   h1 {
-    margin: 1.25rem 0 1rem;
-    font-size: clamp(2.15rem, 5vw, 3.35rem);
-    font-weight: 800;
-    line-height: 1.12;
+    margin: 18px 0 16px;
+    font-size: clamp(32px, 4.4vw, 50px);
+    line-height: 1.08;
     letter-spacing: -0.035em;
-    color: var(--b4a-text);
+    font-weight: 800;
+    color: var(--text);
   }
-
-  .subtitle {
-    margin: 0 auto 2rem;
-    max-width: 42rem;
-    font-size: 1.12rem;
-    color: var(--b4a-text-muted);
+  .hero-sub {
+    margin: 0 0 26px;
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--muted);
+    max-width: 540px;
   }
-
-  .hero-actions {
+  .actions {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.85rem;
+    gap: 10px;
   }
-
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.45rem;
-    padding: 0.72rem 1.35rem;
-    border-radius: 0.65rem;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 14px;
     font-weight: 600;
-    font-size: 0.95rem;
-    transition: all 0.15s ease;
+    text-decoration: none;
+    transition: opacity 0.15s ease, border-color 0.15s ease;
   }
-
   .btn-primary {
-    background: var(--b4a-accent);
-    color: #fff;
-    box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.45);
+    background: var(--text);
+    color: #ffffff;
   }
-
   .btn-primary:hover {
-    background: var(--b4a-accent-hover);
-    transform: translateY(-1px);
+    opacity: 0.9;
   }
-
   .btn-secondary {
-    background: var(--b4a-surface);
-    color: var(--b4a-text);
-    border: 1px solid var(--b4a-border);
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--line-strong);
   }
-
   .btn-secondary:hover {
-    border-color: var(--b4a-accent);
-    color: var(--b4a-accent);
+    border-color: var(--text);
   }
-
-  .store-strip {
-    margin-top: 1.5rem;
+  .agents {
+    margin-top: 24px;
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
-    gap: 1.25rem;
-    font-size: 0.86rem;
-    color: var(--b4a-text-subtle);
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--subtle);
   }
-
-  .store-strip a {
-    color: var(--b4a-text-muted);
+  .agent-tag {
+    padding: 2px 9px;
+    border-radius: 6px;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    color: var(--muted);
     font-weight: 500;
-    text-decoration: underline;
-    text-underline-offset: 3px;
   }
 
-  .store-strip a:hover {
-    color: var(--b4a-accent);
+  /* Hero terminal preview */
+  .terminal {
+    border-radius: 16px;
+    background: var(--code-bg);
+    border: 1px solid var(--code-line);
+    color: var(--code-text);
+    box-shadow: 0 24px 60px -24px rgb(15 23 42 / 0.45);
+    overflow: hidden;
+  }
+  .term-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--code-line);
+    font: 12px var(--mono);
+    color: var(--code-muted);
+  }
+  .dots {
+    display: flex;
+    gap: 6px;
+  }
+  .dots span {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: #334155;
+  }
+  .term-body {
+    padding: 16px 18px;
+    font: 12.5px / 1.65 var(--mono);
+    overflow-x: auto;
+  }
+  .term-cmd {
+    color: #ffffff;
+    margin-bottom: 12px;
+  }
+  .term-prompt {
+    color: var(--code-cyan);
+    margin-right: 6px;
+  }
+  .term-json {
+    margin: 0;
+    color: var(--code-text);
+  }
+  .term-key {
+    color: var(--code-cyan);
+  }
+  .term-num {
+    color: var(--code-emerald);
+  }
+  .term-dim {
+    color: var(--code-muted);
+  }
+  .term-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 18px;
+    border-top: 1px solid var(--code-line);
+    background: rgb(255 255 255 / 0.03);
+    font: 12px var(--mono);
+    color: var(--code-emerald);
   }
 
-  .section-head {
+  /* Sections */
+  section.block {
+    padding: 68px 0;
+  }
+  section.alt {
+    background: var(--bg-2);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .sec-head {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 1.5rem;
+    gap: 16px;
+    margin-bottom: 28px;
   }
-
-  .section-head h2 {
+  .sec-head h2 {
     margin: 0;
-    font-size: 1.65rem;
-    font-weight: 750;
+    font-size: clamp(22px, 3vw, 30px);
     letter-spacing: -0.025em;
+    font-weight: 750;
   }
-
-  .section-head p {
-    margin: 0.35rem 0 0;
-    color: var(--b4a-text-muted);
-    font-size: 0.96rem;
+  .sec-head p {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 15px;
   }
-
-  .section-link {
-    font-size: 0.92rem;
+  .sec-link {
+    font-size: 14px;
     font-weight: 600;
-    color: var(--b4a-accent);
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .sec-link:hover {
+    text-decoration: underline;
   }
 
   .grid-2 {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 1.15rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
   }
 
   .card {
-    background: var(--b4a-surface);
-    border: 1px solid var(--b4a-border);
-    border-radius: 0.95rem;
-    padding: 1.4rem;
-    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px;
   }
-
   .card h3 {
-    margin: 0 0 0.5rem;
-    font-size: 1.05rem;
+    margin: 0 0 8px;
+    font-size: 16px;
     font-weight: 700;
   }
-
   .card p {
     margin: 0;
-    color: var(--b4a-text-muted);
-    font-size: 0.92rem;
+    font-size: 14px;
+    color: var(--muted);
   }
 
-  .bench-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-    gap: 1.15rem;
-  }
-
-  .bench-card {
-    background: var(--b4a-surface);
-    border: 1px solid var(--b4a-border);
-    border-radius: 0.95rem;
-    padding: 1.35rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.95rem;
-  }
-
+  /* Benchmarks */
   .bench-top {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 0.5rem;
+    gap: 10px;
+    margin-bottom: 16px;
   }
-
   .bench-title {
     font-weight: 700;
-    font-size: 0.98rem;
+    font-size: 15px;
+    line-height: 1.35;
   }
-
   .badge {
     display: inline-flex;
     align-items: center;
-    padding: 0.2rem 0.6rem;
+    padding: 3px 9px;
     border-radius: 999px;
-    background: var(--b4a-emerald-soft);
-    color: var(--b4a-emerald);
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    font-size: 12px;
     font-weight: 700;
-    font-size: 0.8rem;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
-
-  .bar-group {
+  .bars {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 10px;
   }
-
-  .bar-row {
-    display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
-    font-size: 0.82rem;
-  }
-
   .bar-meta {
     display: flex;
     justify-content: space-between;
-    color: var(--b4a-text-muted);
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-bottom: 4px;
   }
-
   .bar-meta strong {
-    color: var(--b4a-text);
+    color: var(--text);
   }
-
   .bar-track {
-    height: 0.45rem;
+    height: 7px;
     border-radius: 999px;
-    background: #f1f5f9;
+    background: var(--bg-3);
     overflow: hidden;
   }
-
   .bar-fill {
     height: 100%;
     border-radius: 999px;
     background: #cbd5e1;
   }
-
   .bar-fill.b4a {
-    background: linear-gradient(90deg, #4f46e5, #06b6d4);
+    background: var(--accent);
   }
-
   .bench-note {
-    margin: 0;
-    font-size: 0.84rem;
-    color: var(--b4a-text-subtle);
+    margin: 14px 0 0;
+    font-size: 12.5px;
+    color: var(--subtle);
   }
 
-  .toolset-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-    gap: 1.1rem;
-  }
-
-  .toolset-card {
-    display: flex;
-    flex-direction: column;
-    gap: 0.85rem;
-    background: var(--b4a-surface);
-    border: 1px solid var(--b4a-border);
-    border-radius: 0.95rem;
-    padding: 1.25rem;
-    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-  }
-
-  .toolset-card:hover {
-    transform: translateY(-2px);
-    border-color: var(--b4a-accent);
-    box-shadow: 0 10px 24px -12px rgba(79, 70, 229, 0.25);
-  }
-
-  .ts-head {
-    display: flex;
-    align-items: center;
-    gap: 0.85rem;
-  }
-
-  .ts-icon {
-    display: grid;
-    place-items: center;
-    width: 3rem;
-    height: 3rem;
-    border-radius: 0.8rem;
-    background: var(--b4a-accent-soft);
-    font-size: 1.45rem;
-    flex-shrink: 0;
-  }
-
-  .ts-name {
-    font-weight: 700;
-    font-size: 0.98rem;
-    color: var(--b4a-text);
-  }
-
-  .ts-meta {
-    font-size: 0.78rem;
-    color: var(--b4a-text-subtle);
-    margin-top: 0.15rem;
-  }
-
-  .ts-desc {
-    margin: 0;
-    font-size: 0.88rem;
-    color: var(--b4a-text-muted);
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  .cta-box {
-    background: var(--b4a-code-bg);
-    color: #fff;
-    border-radius: 1.15rem;
-    padding: 2.25rem 2rem;
+  /* Start steps */
+  .store-pills {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1.5rem;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .store-pill {
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--line-strong);
+    background: var(--bg-2);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .store-pill:hover {
+    border-color: var(--text);
+  }
+  details.more {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  details.more summary {
+    cursor: pointer;
+    font-weight: 500;
+  }
+  .dl-links {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 12.5px;
+  }
+  .dl-links a {
+    color: var(--accent);
+    font-weight: 500;
   }
 
-  .cta-box h2 {
-    margin: 0 0 0.45rem;
-    font-size: 1.5rem;
-  }
-
-  .cta-box p {
-    margin: 0;
-    color: #94a3b8;
-    font-size: 0.95rem;
-  }
-
-  .cta-cmd {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 0.65rem;
-    padding: 0.75rem 1rem;
-    font-family: var(--b4a-font-mono);
-    font-size: 0.88rem;
-    color: #e2e8f0;
+  @media (max-width: 900px) {
+    .hero .wrap,
+    .grid-2,
+    .grid-3 {
+      grid-template-columns: 1fr;
+    }
+    .hero {
+      padding: 48px 0;
+    }
   }
 `;
 
 @page<Record<string, never>, ToolsetSummary[]>({
-  title: 'Home',
+  title: 'Browser4Agent',
+  meta: () => ({ description: i18n.get('siteDesc') }),
   load: async () => {
     const list = await fetchToolsetList();
-    return list.slice(0, 6);
+    return getFeaturedToolsets(list, 6);
   },
 })
 @adoptedStyle(style)
@@ -355,153 +393,212 @@ export default class HomePage extends GemElement {
 
   @template()
   #content = () => {
+    const lang = i18n.currentLanguage;
     const featured = this.data ?? [];
+
     return html`
+      <app-site-nav></app-site-nav>
+
       <section class="hero">
-        <span class="pill">Local-First MCP · Chrome · Edge · Firefox</span>
-        <h1>Let any AI agent use your real browser</h1>
-        <p class="subtitle">
-          Connect Claude Code, Cursor, Codex, VS Code, Zed, or Antigravity directly to your logged-in tabs over local
-          MCP or CLI Skill — powered by community Page Tools, Tampermonkey for the AI era.
-        </p>
-        <div class="hero-actions">
-          <gem-link class="btn btn-primary" path="/install">Install Browser4Agent</gem-link>
-          <gem-link class="btn btn-secondary" path="/market">Browse Page Tools</gem-link>
-          <a class="btn btn-secondary" href=${REPO_URL} target="_blank" rel="noopener noreferrer">View on GitHub</a>
-        </div>
-        <div class="store-strip">
-          <span>Extensions:</span>
-          ${STORE_LINKS.map(
-            (store) => html`
-              <a href=${store.url} target="_blank" rel="noopener noreferrer">${store.browser}</a>
-            `,
-          )}
+        <div class="wrap">
+          <div>
+            <span class="eyebrow">
+              <span class="eyebrow-dot"></span>
+              ${i18n.get('heroEyebrow')}
+            </span>
+            <h1>${i18n.get('heroTitle')}</h1>
+            <p class="hero-sub">${i18n.get('heroSub')}</p>
+            <div class="actions">
+              <a class="btn btn-primary" href=${localizePath(lang, '/install')}>${i18n.get('heroInstall')}</a>
+              <a class="btn btn-secondary" href=${localizePath(lang, '/market')}>${i18n.get('heroMarket')}</a>
+              <a class="btn btn-secondary" href=${REPO_URL} target="_blank" rel="noopener noreferrer">
+                ${i18n.get('heroGithub')}
+              </a>
+            </div>
+            <div class="agents">
+              <span>${i18n.get('heroWorksWith')}:</span>
+              ${AGENTS.map((a) => html`<span class="agent-tag">${a}</span>`)}
+            </div>
+          </div>
+
+          <div class="terminal" aria-label="Page Tool structured output example">
+            <div class="term-bar">
+              <span class="dots"><span></span><span></span><span></span></span>
+              <span>127.0.0.1:39271/mcp</span>
+            </div>
+            <div class="term-body">
+              <div class="term-cmd">
+                <span class="term-prompt">$</span>browser4agent --tool execute_tab_tool --name get_thread
+              </div>
+              <pre class="term-json">{
+  <span class="term-key">"toolset"</span>: "Hacker News Tools",
+  <span class="term-key">"comments"</span>: <span class="term-num">719</span>,
+  <span class="term-key">"depthPreserved"</span>: <span class="term-num">true</span>,
+  <span class="term-key">"tokens"</span>: <span class="term-num">83918</span>, <span class="term-dim">// vs 389,996 Playwright MCP</span>
+  <span class="term-key">"cloudRelay"</span>: <span class="term-num">false</span>
+}</pre>
+            </div>
+            <div class="term-foot">
+              <span>-78% tokens · same coverage</span>
+              <span>YouTube 60m → 1,162 lines in ~1s</span>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section>
-        <div class="section-head">
-          <div>
-            <h2>Why Browser4Agent</h2>
-            <p>Built for real logged-in workflows without headless re-login or DOM token bloat.</p>
+      <section id="features" class="block">
+        <div class="wrap">
+          <div class="sec-head">
+            <div>
+              <h2>${i18n.get('featuresTitle')}</h2>
+              <p>${i18n.get('featuresSub')}</p>
+            </div>
           </div>
-        </div>
-        <div class="grid-2">
-          ${FEATURES.map(
-            (feat) => html`
-              <div class="card">
-                <h3>${feat.title}</h3>
-                <p>${feat.description}</p>
-              </div>
-            `,
-          )}
+          <div class="grid-2">
+            <div class="card">
+              <h3>${i18n.get('featPageToolsTitle')}</h3>
+              <p>${i18n.get('featPageToolsDesc')}</p>
+            </div>
+            <div class="card">
+              <h3>${i18n.get('featRealBrowserTitle')}</h3>
+              <p>${i18n.get('featRealBrowserDesc')}</p>
+            </div>
+            <div class="card">
+              <h3>${i18n.get('featAnyAgentTitle')}</h3>
+              <p>${i18n.get('featAnyAgentDesc')}</p>
+            </div>
+            <div class="card">
+              <h3>${i18n.get('featLocalTitle')}</h3>
+              <p>${i18n.get('featLocalDesc')}</p>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section>
-        <div class="section-head">
-          <div>
-            <h2>Verified Token Benchmarks</h2>
-            <p>Same page coverage measured in o200k_base tokens on Chrome 159.</p>
+      <section id="benchmarks" class="block alt">
+        <div class="wrap">
+          <div class="sec-head">
+            <div>
+              <h2>${i18n.get('benchTitle')}</h2>
+              <p>${i18n.get('benchSub')}</p>
+            </div>
+            <a
+              class="sec-link"
+              href=${`${REPO_URL}/blob/main/docs/benchmarks.md`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              ${i18n.get('benchFullLink')} →
+            </a>
           </div>
-          <a
-            class="section-link"
-            href=${`${REPO_URL}/blob/main/docs/benchmarks.md`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Full benchmarks →
-          </a>
-        </div>
-        <div class="bench-grid">
-          ${BENCHMARKS.map((b) => {
-            const max = b.playwright;
-            const b4aPct = Math.max(8, Math.round((b.b4a / max) * 100));
-            const dtPct = Math.round((b.devtools / max) * 100);
-            return html`
-              <div class="bench-card">
-                <div class="bench-top">
-                  <span class="bench-title">${b.task}</span>
-                  <span class="badge">${b.reduction} tokens</span>
+          <div class="grid-3">
+            ${BENCHMARKS.map((b) => {
+              const max = b.playwright;
+              const b4aPct = Math.max(8, Math.round((b.b4a / max) * 100));
+              const dtPct = Math.round((b.devtools / max) * 100);
+              return html`
+                <div class="card">
+                  <div class="bench-top">
+                    <span class="bench-title">${b.task}</span>
+                    <span class="badge">${b.reduction} ${i18n.get('benchSaved')}</span>
+                  </div>
+                  <div class="bars">
+                    <div>
+                      <div class="bar-meta">
+                        <strong>Browser4Agent</strong>
+                        <strong>${b.b4a.toLocaleString()}</strong>
+                      </div>
+                      <div class="bar-track"><div class="bar-fill b4a" style=${`width:${b4aPct}%`}></div></div>
+                    </div>
+                    <div>
+                      <div class="bar-meta">
+                        <span>Chrome DevTools MCP</span>
+                        <span>${b.devtools.toLocaleString()}</span>
+                      </div>
+                      <div class="bar-track"><div class="bar-fill" style=${`width:${dtPct}%`}></div></div>
+                    </div>
+                    <div>
+                      <div class="bar-meta">
+                        <span>Playwright MCP</span>
+                        <span>${b.playwright.toLocaleString()}</span>
+                      </div>
+                      <div class="bar-track"><div class="bar-fill" style="width:100%"></div></div>
+                    </div>
+                  </div>
+                  <p class="bench-note">${b.note}</p>
                 </div>
-                <div class="bar-group">
-                  <div class="bar-row">
-                    <div class="bar-meta">
-                      <strong>Browser4Agent</strong>
-                      <strong>${b.b4a.toLocaleString()}</strong>
-                    </div>
-                    <div class="bar-track">
-                      <div class="bar-fill b4a" style=${`width: ${b4aPct}%`}></div>
-                    </div>
-                  </div>
-                  <div class="bar-row">
-                    <div class="bar-meta">
-                      <span>Chrome DevTools MCP</span>
-                      <span>${b.devtools.toLocaleString()}</span>
-                    </div>
-                    <div class="bar-track">
-                      <div class="bar-fill" style=${`width: ${dtPct}%`}></div>
-                    </div>
-                  </div>
-                  <div class="bar-row">
-                    <div class="bar-meta">
-                      <span>Playwright MCP</span>
-                      <span>${b.playwright.toLocaleString()}</span>
-                    </div>
-                    <div class="bar-track">
-                      <div class="bar-fill" style="width: 100%"></div>
-                    </div>
-                  </div>
-                </div>
-                <p class="bench-note">${b.note}</p>
-              </div>
-            `;
-          })}
+              `;
+            })}
+          </div>
         </div>
       </section>
 
       ${
         featured.length > 0
           ? html`
-              <section>
-                <div class="section-head">
-                  <div>
-                    <h2>Community Page Tools</h2>
-                    <p>Site-specific structured tools ready to subscribe inside the extension.</p>
+              <section class="block">
+                <div class="wrap">
+                  <div class="sec-head">
+                    <div>
+                      <h2>${i18n.get('featuredTitle')}</h2>
+                      <p>${i18n.get('featuredSub')}</p>
+                    </div>
+                    <a class="sec-link" href=${localizePath(lang, '/market')}>${i18n.get('featuredAll')} →</a>
                   </div>
-                  <gem-link class="section-link" path="/market">Explore all toolsets →</gem-link>
-                </div>
-                <div class="toolset-grid">
-                  ${featured.map(
-                    (ts) => html`
-                      <gem-link class="toolset-card" path=${`/market/${encodeURIComponent(ts.name)}`}>
-                        <div class="ts-head">
-                          <span class="ts-icon">${ts.icon || '📦'}</span>
-                          <div>
-                            <div class="ts-name">${ts.name}</div>
-                            <div class="ts-meta">${ts.toolsCount} tools · ${ts.installCount} installs</div>
-                          </div>
-                        </div>
-                        <p class="ts-desc">${ts.description}</p>
-                      </gem-link>
-                    `,
-                  )}
+                  <div class="grid-3">
+                    ${featured.map((ts) => html`<app-toolset-card .toolset=${ts}></app-toolset-card>`)}
+                  </div>
                 </div>
               </section>
             `
           : ''
       }
 
-      <section class="cta-box">
-        <div>
-          <h2>Up and running in one minute</h2>
-          <p>Install the browser extension, then register the local Native Host once.</p>
-        </div>
-        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.85rem;">
-          <code class="cta-cmd">brew install mantou132/tap/browser4agent && browser4agent</code>
-          <gem-link class="btn btn-primary" path="/install">All platforms →</gem-link>
+      <section id="start" class="block alt">
+        <div class="wrap">
+          <div class="sec-head">
+            <div>
+              <h2>${i18n.get('startTitle')}</h2>
+              <p>${i18n.get('startSub')}</p>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="card">
+              <h3>${i18n.get('step1Title')}</h3>
+              <p>${i18n.get('step1Desc')}</p>
+              <div class="store-pills">
+                ${STORE_LINKS.map(
+                  (s) => html`
+                    <a class="store-pill" href=${s.url} target="_blank" rel="noopener noreferrer">${s.browser} →</a>
+                  `,
+                )}
+              </div>
+            </div>
+            <div class="card">
+              <h3>${i18n.get('step2Title')}</h3>
+              <p>${i18n.get('step2Desc')}</p>
+              <app-cmd command="brew install mantou132/tap/browser4agent"></app-cmd>
+              <details class="more">
+                <summary>${i18n.get('step2More')}</summary>
+                <app-cmd command="winget install --id Mantou.Browser4Agent --exact"></app-cmd>
+                <app-cmd command="cargo install browser4agent"></app-cmd>
+                <div class="dl-links">
+                  <a href=${`${DOWNLOAD_URL}/browser4agent-aarch64-apple-darwin.tar.gz`}>macOS arm64</a>
+                  <a href=${`${DOWNLOAD_URL}/browser4agent-x86_64-pc-windows-msvc.zip`}>Windows x64</a>
+                  <a href=${`${DOWNLOAD_URL}/browser4agent-x86_64-unknown-linux-gnu.tar.gz`}>Linux x64</a>
+                </div>
+              </details>
+            </div>
+            <div class="card">
+              <h3>${i18n.get('step3Title')}</h3>
+              <p>${i18n.get('step3Desc')}</p>
+              <app-cmd command="browser4agent"></app-cmd>
+            </div>
+          </div>
         </div>
       </section>
+
+      <app-site-footer></app-site-footer>
     `;
   };
 }

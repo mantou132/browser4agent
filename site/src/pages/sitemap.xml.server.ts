@@ -1,4 +1,5 @@
-import { SITE_ORIGIN } from '../lib/constants';
+import { languages, localizePath } from '$gemkit/i18n';
+import { SITE_ORIGIN } from '../lib/extension-store';
 import { fetchToolsetList } from '../lib/market';
 
 function escapeXml(value: string): string {
@@ -12,12 +13,15 @@ function escapeXml(value: string): string {
 
 export async function GET() {
   const toolsets = await fetchToolsetList();
-  const urls = [
-    `${SITE_ORIGIN}/`,
-    `${SITE_ORIGIN}/install`,
-    `${SITE_ORIGIN}/market`,
-    ...toolsets.map((ts) => `${SITE_ORIGIN}/market/${encodeURIComponent(ts.name)}`),
-  ];
+  const urls: string[] = [];
+
+  for (const lang of languages) {
+    urls.push(`${SITE_ORIGIN}${localizePath(lang, '/')}`);
+    urls.push(`${SITE_ORIGIN}${localizePath(lang, '/market')}`);
+    for (const ts of toolsets) {
+      urls.push(`${SITE_ORIGIN}${localizePath(lang, `/market/${encodeURIComponent(ts.name)}`)}`);
+    }
+  }
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

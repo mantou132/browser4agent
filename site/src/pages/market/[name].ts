@@ -1,212 +1,187 @@
-import { adoptedStyle, createState, css, GemElement, html, property, template } from '@mantou/gem';
 import { notFound, page } from '@mantou/gemkit';
+import { localizePath } from '$gemkit/i18n';
 import { fetchToolsetDetail, getToolsetApiUrl, type ToolsetDetail } from '../../lib/market';
 
 const style = css`
   :scope {
     display: flex;
     flex-direction: column;
-    gap: 2rem;
-    max-width: 60rem;
-    margin: 0 auto;
+    min-height: 100vh;
   }
-
-  .crumb {
-    font-size: 0.88rem;
-    color: var(--b4a-text-subtle);
-  }
-
-  .crumb gem-link {
-    color: var(--b4a-accent);
-    font-weight: 600;
-  }
-
-  .hero-card {
-    background: var(--b4a-surface);
-    border: 1px solid var(--b4a-border);
-    border-radius: 1rem;
-    padding: 1.75rem;
+  main {
+    flex: 1;
+    width: min(920px, 100% - 40px);
+    margin: 36px auto 72px;
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
+    gap: 24px;
   }
-
+  .crumb {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .crumb:hover {
+    text-decoration: underline;
+  }
+  .hero {
+    padding: 26px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
   .hero-top {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 1.15rem;
+    align-items: center;
+    gap: 16px;
   }
-
   .icon {
     display: grid;
     place-items: center;
-    width: 4rem;
-    height: 4rem;
-    border-radius: 1rem;
-    background: var(--b4a-accent-soft);
-    font-size: 2rem;
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    font-size: 28px;
     flex-shrink: 0;
   }
-
-  .hero-top h1 {
-    margin: 0 0 0.35rem;
-    font-size: clamp(1.5rem, 3.5vw, 2.1rem);
-    font-weight: 800;
+  h1 {
+    margin: 0 0 4px;
+    font-size: clamp(22px, 3.2vw, 30px);
     letter-spacing: -0.025em;
   }
-
-  .meta-row {
+  .meta {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
-    font-size: 0.85rem;
-    color: var(--b4a-text-subtle);
+    gap: 12px;
+    font-size: 13px;
+    color: var(--subtle);
   }
-
   .desc {
     margin: 0;
-    font-size: 1rem;
-    color: var(--b4a-text-muted);
+    font-size: 15.5px;
+    color: var(--muted);
   }
-
   .sub-box {
-    background: #f8fafc;
-    border: 1px solid var(--b4a-border);
-    border-radius: 0.8rem;
-    padding: 1rem 1.15rem;
+    padding: 16px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--bg-2);
     display: flex;
     flex-direction: column;
-    gap: 0.65rem;
+    gap: 10px;
   }
-
-  .sub-title {
-    font-weight: 700;
-    font-size: 0.9rem;
-  }
-
-  .sub-row {
+  .sub-head {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.6rem;
+    justify-content: space-between;
+    gap: 10px;
   }
-
-  .url-code {
-    flex: 1;
-    min-width: 240px;
-    padding: 0.5rem 0.75rem;
-    border-radius: 0.5rem;
-    background: var(--b4a-code-bg);
-    color: var(--b4a-code-text);
-    font-size: 0.82rem;
-    overflow-x: auto;
-    white-space: nowrap;
+  .sub-title {
+    font-size: 14px;
+    font-weight: 700;
   }
-
+  .sub-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
   .btn {
-    padding: 0.5rem 0.95rem;
-    border-radius: 0.5rem;
+    padding: 7px 14px;
+    border-radius: 8px;
     border: none;
-    background: var(--b4a-accent);
-    color: #fff;
+    background: var(--text);
+    color: #ffffff;
+    font-size: 13px;
     font-weight: 600;
-    font-size: 0.85rem;
     cursor: pointer;
+    text-decoration: none;
   }
-
   .btn:hover {
-    background: var(--b4a-accent-hover);
+    opacity: 0.9;
   }
-
   .btn-outline {
-    background: #fff;
-    color: var(--b4a-text);
-    border: 1px solid var(--b4a-border-strong);
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--line-strong);
   }
-
-  .btn-outline:hover {
-    border-color: var(--b4a-accent);
-    color: var(--b4a-accent);
-    background: #fff;
-  }
-
-  .tools-head {
+  .sub-hint {
     margin: 0;
-    font-size: 1.35rem;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  h2.section-title {
+    margin: 8px 0 0;
+    font-size: 19px;
     font-weight: 750;
   }
-
   .tool-card {
-    background: var(--b4a-surface);
-    border: 1px solid var(--b4a-border);
-    border-radius: 0.95rem;
-    padding: 1.4rem;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--bg);
     display: flex;
     flex-direction: column;
-    gap: 0.85rem;
+    gap: 12px;
   }
-
   .tool-name {
-    font-family: var(--b4a-font-mono);
-    font-size: 1.02rem;
-    font-weight: 700;
-    color: var(--b4a-accent);
+    font: 700 15px var(--mono);
+    color: var(--accent-strong);
   }
-
-  .tool-pattern {
-    font-family: var(--b4a-font-mono);
-    font-size: 0.8rem;
-    color: var(--b4a-text-subtle);
-    background: #f1f5f9;
-    padding: 0.2rem 0.55rem;
-    border-radius: 0.4rem;
+  .pattern {
+    display: inline-block;
     width: fit-content;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    font: 12px var(--mono);
+    color: var(--muted);
   }
-
   .tool-desc {
     margin: 0;
-    font-size: 0.92rem;
-    color: var(--b4a-text-muted);
+    font-size: 14px;
+    color: var(--muted);
   }
-
-  .params-table {
+  table.params {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.85rem;
+    font-size: 13px;
   }
-
-  .params-table th,
-  .params-table td {
+  table.params th,
+  table.params td {
     text-align: left;
-    padding: 0.5rem 0.65rem;
-    border-bottom: 1px solid var(--b4a-border);
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--line);
     vertical-align: top;
   }
-
-  .params-table th {
-    color: var(--b4a-text-subtle);
+  table.params th {
+    background: var(--bg-2);
+    color: var(--subtle);
     font-weight: 600;
-    background: #f8fafc;
   }
-
   details summary {
     cursor: pointer;
-    font-size: 0.85rem;
+    font-size: 13px;
     font-weight: 600;
-    color: var(--b4a-text-muted);
+    color: var(--muted);
   }
-
   details pre {
-    margin: 0.75rem 0 0;
-    padding: 1rem;
-    border-radius: 0.65rem;
-    background: var(--b4a-code-bg);
-    color: var(--b4a-code-text);
-    font-size: 0.8rem;
-    line-height: 1.55;
+    margin: 10px 0 0;
+    padding: 14px;
+    border-radius: 10px;
+    background: var(--code-bg);
+    color: var(--code-text);
+    font-size: 12.5px;
+    line-height: 1.6;
     overflow-x: auto;
-    max-height: 26rem;
+    max-height: 400px;
   }
 `;
 
@@ -234,7 +209,7 @@ export default class ToolsetDetailPage extends GemElement {
     try {
       await navigator.clipboard.writeText(url);
       this.#state({ copied: true });
-      setTimeout(() => this.#state({ copied: false }), 1800);
+      setTimeout(() => this.#state({ copied: false }), 1600);
     } catch {
       // Ignore clipboard failures
     }
@@ -245,95 +220,95 @@ export default class ToolsetDetailPage extends GemElement {
     const ts = this.data;
     if (!ts) return html``;
 
+    const lang = i18n.currentLanguage;
     const apiUrl = getToolsetApiUrl(ts.name);
     const tools = ts.tools ?? [];
 
     return html`
-      <div class="crumb">
-        <gem-link path="/market">← Back to Page Tools Market</gem-link>
-      </div>
+      <app-site-nav></app-site-nav>
+      <main>
+        <a class="crumb" href=${localizePath(lang, '/market')}>← ${i18n.get('backToMarket')}</a>
 
-      <section class="hero-card">
-        <div class="hero-top">
-          <span class="icon">${ts.icon || '📦'}</span>
-          <div>
-            <h1>${ts.name}</h1>
-            <div class="meta-row">
-              ${ts.author?.name ? html`<span>Author: ${ts.author.name}</span>` : ''}
-              <span>${tools.length} tools</span>
-              <span>${ts.installCount} installs</span>
+        <section class="hero">
+          <div class="hero-top">
+            <span class="icon">${ts.icon || '📦'}</span>
+            <div>
+              <h1>${ts.name}</h1>
+              <div class="meta">
+                ${ts.author?.name ? html`<span>${i18n.get('authorLabel')}: ${ts.author.name}</span>` : ''}
+                <span>${i18n.get('toolsCount', String(tools.length))}</span>
+                <span>${i18n.get('installsCount', String(ts.installCount))}</span>
+              </div>
             </div>
           </div>
-        </div>
 
-        <p class="desc">${ts.description}</p>
+          <p class="desc">${ts.description}</p>
 
-        <div class="sub-box">
-          <div class="sub-title">Subscribe in Browser4Agent Extension</div>
-          <div class="sub-row">
-            <code class="url-code">${apiUrl}</code>
-            <button type="button" class="btn" @click=${() => this.#copyUrl(apiUrl)}>
-              ${this.#state.copied ? 'Copied URL' : 'Copy Toolset URL'}
-            </button>
-            <gem-link class="btn btn-outline" path="/install">Install Extension</gem-link>
+          <div class="sub-box">
+            <div class="sub-head">
+              <span class="sub-title">${i18n.get('subscribeTitle')}</span>
+              <div class="sub-actions">
+                <button type="button" class="btn" @click=${() => this.#copyUrl(apiUrl)}>
+                  ${i18n.get(this.#state.copied ? 'copied' : 'copyUrl')}
+                </button>
+                <a class="btn btn-outline" href=${localizePath(lang, '/install')}>${i18n.get('heroInstall')}</a>
+              </div>
+            </div>
+            <p class="sub-hint">${i18n.get('subscribeHint')}</p>
           </div>
-          <div style="font-size: 0.82rem; color: var(--b4a-text-subtle);">
-            Open the Browser4Agent extension → Market to subscribe directly, or paste the URL in Extension Options.
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <h2 class="tools-head">Included Tools (${tools.length})</h2>
+        <h2 class="section-title">${i18n.get('includedTools', String(tools.length))}</h2>
 
-      ${tools.map((tool) => {
-        const props = tool.inputSchema?.properties ? Object.entries(tool.inputSchema.properties) : [];
-        const requiredSet = new Set(tool.inputSchema?.required ?? []);
-        return html`
-          <article class="tool-card">
-            <div class="tool-name">${tool.name}</div>
-            ${tool.pattern ? html`<div class="tool-pattern">Matches: ${tool.pattern}</div>` : ''}
-            ${tool.description ? html`<p class="tool-desc">${tool.description}</p>` : ''}
-            ${
-              props.length > 0
-                ? html`
-                    <table class="params-table">
-                      <thead>
-                        <tr>
-                          <th>Parameter</th>
-                          <th>Type</th>
-                          <th>Description</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        ${props.map(
-                          ([key, schema]) => html`
-                            <tr>
-                              <td>
-                                <code>${key}</code>${requiredSet.has(key) ? ' *' : ''}
-                              </td>
-                              <td><code>${schema.type || 'any'}</code></td>
-                              <td>${schema.description || '—'}</td>
-                            </tr>
-                          `,
-                        )}
-                      </tbody>
-                    </table>
-                  `
-                : ''
-            }
-            ${
-              tool.execute
-                ? html`
-                    <details>
-                      <summary>Inspect source code</summary>
-                      <pre><code>${tool.execute}</code></pre>
-                    </details>
-                  `
-                : ''
-            }
-          </article>
-        `;
-      })}
+        ${tools.map((tool) => {
+          const props = tool.inputSchema?.properties ? Object.entries(tool.inputSchema.properties) : [];
+          const requiredSet = new Set(tool.inputSchema?.required ?? []);
+          return html`
+            <article class="tool-card">
+              <div class="tool-name">${tool.name}</div>
+              ${tool.pattern ? html`<span class="pattern">${i18n.get('matchesLabel')}: ${tool.pattern}</span>` : ''}
+              ${tool.description ? html`<p class="tool-desc">${tool.description}</p>` : ''}
+              ${
+                props.length > 0
+                  ? html`
+                      <table class="params">
+                        <thead>
+                          <tr>
+                            <th>${i18n.get('paramHeader')}</th>
+                            <th>${i18n.get('typeHeader')}</th>
+                            <th>${i18n.get('descHeader')}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          ${props.map(
+                            ([key, schema]) => html`
+                              <tr>
+                                <td><code>${key}</code>${requiredSet.has(key) ? ' *' : ''}</td>
+                                <td><code>${schema.type || 'any'}</code></td>
+                                <td>${schema.description || '—'}</td>
+                              </tr>
+                            `,
+                          )}
+                        </tbody>
+                      </table>
+                    `
+                  : ''
+              }
+              ${
+                tool.execute
+                  ? html`
+                      <details>
+                        <summary>${i18n.get('inspectCode')}</summary>
+                        <pre><code>${tool.execute}</code></pre>
+                      </details>
+                    `
+                  : ''
+              }
+            </article>
+          `;
+        })}
+      </main>
+      <app-site-footer></app-site-footer>
     `;
   };
 }
