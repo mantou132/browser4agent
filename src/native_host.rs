@@ -52,6 +52,7 @@ struct HostState {
     next_id: u64,
     active: Option<ActiveServer>,
     cooldown_until: Option<Instant>,
+    port_free_seen: bool,
 }
 
 #[derive(Clone)]
@@ -79,6 +80,7 @@ impl HostController {
                 next_id: 0,
                 active: None,
                 cooldown_until: None,
+                port_free_seen: false,
             })),
         }
     }
@@ -109,6 +111,7 @@ impl HostController {
         state.next_id += 1;
         let id = state.next_id;
         state.cooldown_until = None;
+        state.port_free_seen = false;
 
         let (shutdown_tx, shutdown_rx) = oneshot::channel();
         let controller = self.clone();
@@ -230,6 +233,7 @@ impl HostController {
             if state.active.as_ref().is_some_and(|s| s.id == id) {
                 state.active = None;
                 state.cooldown_until = Some(Instant::now() + YIELD_COOLDOWN);
+                state.port_free_seen = false;
                 true
             } else {
                 false
@@ -238,6 +242,48 @@ impl HostController {
         if changed {
             self.peer.notify("status", json!({ "active": false }));
         }
+    }
+
+    /// Periodic standby check: require two consecutive free-port observations
+    /// before claiming the port, giving a restarting browser time to reclaim it.
+    async fn standby_failover_tick(&self) -> bool {
+        let seen_before = {
+            let mut state = self.state.lock().await;
+            if state.active.is_some() {
+                state.port_free_seen = false;
+                return true;
+            }
+            if state.cooldown_until.is_some_and(|until| Instant::now() < until) {
+                state.port_free_seen = false;
+                return false;
+            }
+            state.port_free_seen
+        };
+
+        let port_busy = matches!(
+            tokio::time::timeout(
+                Duration::from_millis(200),
+                TcpStream::connect(&self.bind_addr)
+            )
+            .await,
+            Ok(Ok(_))
+        );
+
+        if port_busy {
+            self.state.lock().await.port_free_seen = false;
+            return false;
+        }
+
+        if !seen_before {
+            self.state.lock().await.port_free_seen = true;
+            tracing::debug!(
+                "Port {} appears free, waiting one standby interval before failover",
+                self.bind_addr
+            );
+            return false;
+        }
+
+        self.try_activate(true, true).await
     }
 
     /// Ask the current holder of `bind_addr` to yield, then claim the port.
@@ -422,14 +468,16 @@ pub async fn run() -> Result<()> {
         max_tabs
     );
 
-    // Auto-failover: if the active browser exits, a standby host claims the port.
+    // Auto-failover: if the active browser exits, a standby host claims the port
+    // only after observing it free on two consecutive ticks so a restarting
+    // browser has a grace window to reclaim it.
     let failover_controller = controller.clone();
     let failover_task = tokio::spawn(async move {
         let mut interval = tokio::time::interval(STANDBY_RETRY_INTERVAL);
         interval.tick().await;
         loop {
             interval.tick().await;
-            failover_controller.try_activate(true, true).await;
+            failover_controller.standby_failover_tick().await;
         }
     });
 
@@ -560,5 +608,44 @@ mod tests {
         assert!(host.is_active().await);
 
         host.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn standby_failover_requires_two_consecutive_free_ticks() {
+        let addr = free_addr().await;
+        let (peer_a, _) = capture_peer();
+        let (peer_b, _) = capture_peer();
+
+        let host_a = HostController::new(
+            &addr,
+            peer_a.clone(),
+            Arc::default(),
+            ScreencastHub::new(peer_a),
+        );
+        let host_b = HostController::new(
+            &addr,
+            peer_b.clone(),
+            Arc::default(),
+            ScreencastHub::new(peer_b),
+        );
+
+        // First free tick only arms failover; does not claim yet.
+        assert!(!host_b.standby_failover_tick().await);
+        assert!(!host_b.is_active().await);
+
+        // Restarting browser reclaims the port before the second tick.
+        assert!(host_a.try_activate(false, false).await);
+        assert!(!host_b.standby_failover_tick().await);
+        assert!(!host_b.is_active().await);
+
+        // When host_a exits for real, host_b waits one tick and claims on the second.
+        host_a.shutdown().await;
+        assert!(!host_b.standby_failover_tick().await);
+        assert!(!host_b.is_active().await);
+
+        assert!(host_b.standby_failover_tick().await);
+        assert!(host_b.is_active().await);
+
+        host_b.shutdown().await;
     }
 }
