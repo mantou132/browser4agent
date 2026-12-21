@@ -1,0 +1,23 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.mantou132/browser4agent",
+  "title": "Browser for AI Agent",
+  "description": "Control your real Chrome, Edge, or Firefox browser with site-specific page tools over local MCP.",
+  "repository": {
+    "url": "https://github.com/mantou132/browser4agent",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/mantou132/browser4agent",
+  "version": "0.8.0",
+  "packages": [
+    {
+      "registryType": "cargo",
+      "identifier": "browser4agent",
+      "version": "0.8.0",
+      "transport": {
+        "type": "streamable-http",
+        "url": "http://127.0.0.1:39271/mcp"
+      }
+    }
+  ]
+}
