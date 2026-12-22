@@ -33,6 +33,7 @@ ${urls.map((loc) => `  <url><loc>${escapeXml(loc)}</loc></url>`).join('\n')}
     headers: {
       'content-type': 'application/xml; charset=utf-8',
       'cache-control': 'public, max-age=3600',
+      'vercel-cdn-cache-control': 's-maxage=3600, stale-while-revalidate=86400',
     },
   });
 }

@@ -1,10 +1,8 @@
 import { page } from '@mantou/gemkit';
 import { SITE_ORIGIN, TOOLSETS_REPO_URL } from '../../lib/extension-store';
-import { fetchToolsetList, type ToolsetSummary } from '../../lib/market';
+import type { ServerData } from './index.$types';
 
-export const prerender = false;
-
-@page<Record<string, never>, ToolsetSummary[]>({
+@page<Record<string, never>, ServerData>({
   title: () => i18n.get('marketTitle'),
   meta: () => ({
     description: i18n.get('marketSub'),
@@ -13,10 +11,9 @@ export const prerender = false;
     'og:type': 'website',
     'og:image': `${SITE_ORIGIN}/icon.png`,
   }),
-  load: fetchToolsetList,
 })
 export default class MarketPage extends GemElement {
-  @property data?: ToolsetSummary[];
+  @property data?: ServerData;
 
   #state = createState({ query: '' });
 
