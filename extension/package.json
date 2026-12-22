@@ -9,7 +9,7 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@mantou/gem": "^2.2.8",
+    "@mantou/gem": "^2.3.4",
     "@swc/helpers": "^0.5.21",
     "duoyun-ui": "^2.2.3",
     "quickjs-emscripten": "^0.32.0"
