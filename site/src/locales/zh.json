@@ -1,5 +1,5 @@
 {
-  "homeTitle": "把你的真实浏览器交给 AI Agent",
+  "homeTitle": "把真实浏览器变成 AI Agent 的本地 MCP 工具",
   "siteDesc": "让任何 AI Agent 通过本地 MCP 或 CLI Skill 直连你正在使用的 Chrome、Edge 或 Firefox，搭配社区 Page Tools 最高节省 78% Token。",
   "navFeatures": "特性",
   "navBenchmarks": "基准测试",
@@ -15,8 +15,8 @@
   "heroWorksWith": "兼容客户端",
   "featuresTitle": "为真实浏览器工作流而生",
   "featuresSub": "不再重开无头浏览器、反复登录，也不再硬吞几十万 Token 的 DOM 快照。",
-  "featPageToolsTitle": "Page Tools：AI 时代的油猴脚本",
-  "featPageToolsDesc": "针对具体站点直接返回干净的结构化 JSON，而不是整页 DOM 或截图。一小时 YouTube 演讲，一秒提取 1,162 行带时间戳完整字幕。",
+  "featPageToolsTitle": "Page Tools：像油猴一样的网站 MCP",
+  "featPageToolsDesc": "无需等网站官方支持，直接把任意站点变成结构化 MCP 工具，返回干净 JSON 而不是整页 DOM。一小时 YouTube 演讲，一秒提取 1,162 行带时间戳完整字幕。",
   "featRealBrowserTitle": "直连你正在登录的标签页",
   "featRealBrowserDesc": "在现有的 Chrome、Edge 或 Firefox 会话里直接工作，告别无头浏览器反复登录和风控拦截。",
   "featAnyAgentTitle": "任意 Agent：MCP 或 CLI Skill",
@@ -46,7 +46,7 @@
   "step3Title": "运行一次初始化",
   "step3Desc": "自动注册 Chrome、Edge、Firefox 的 Native Messaging Host，并可选一键配置 MCP 或 CLI Skill。",
   "marketTitle": "Page Tools 市场",
-  "marketSub": "像油猴脚本一样共享的站点工具集。可先在此查看参数 Schema 与完整源码，再到 Browser4Agent 扩展内订阅。",
+  "marketSub": "像油猴脚本一样共享的网站浏览器 MCP 工具集。可先在此查看参数 Schema 与完整源码，再到 Browser4Agent 扩展内订阅。",
   "marketSubmit": "提交工具集",
   "marketSearch": "搜索工具集（YouTube、Hacker News、GitHub、BOSS 直聘...）",
   "marketCount": "共 $1 套工具集",
@@ -73,5 +73,10 @@
   "errorHeading": "页面未找到",
   "errorDesc": "你访问的页面或工具集不存在。",
   "backHome": "返回首页",
-  "footerNote": "纯本地 MCP 与真实浏览器 Page Tools · MIT 协议开源"
+  "footerNote": "纯本地 MCP 与真实浏览器 Page Tools · MIT 协议开源",
+  "marketPageTitle": "Page Tools 市场 — 任意网站的浏览器 MCP 工具",
+  "toolsetPageTitleWithSites": "$1 — $2 浏览器 MCP 工具",
+  "toolsetPageTitle": "$1 — 浏览器 MCP Page Tools",
+  "toolsetPageDescWithSites": "适用于 $2 的 Browser4Agent 本地浏览器 MCP 工具集（$1）：$3 可查看参数 Schema 与完整源码。",
+  "toolsetPageDesc": "Browser4Agent 本地浏览器 MCP 工具集（$1）：$2 可查看参数 Schema 与完整源码。"
 }

@@ -5,15 +5,38 @@ import { SITE_ORIGIN } from '../../lib/extension-store';
 import { getToolsetApiUrl } from '../../lib/market';
 import type { Params, ServerData } from './[name].$types';
 
+function formatMeta(key: Parameters<typeof i18n.get>[0], ...args: string[]): string {
+  return args.reduce((text, value, i) => text.replace(`$${i + 1}`, value), i18n.get(key));
+}
+
+function extractSites(tools: ServerData['tools'] = []): string[] {
+  const sites = new Set<string>();
+  for (const tool of tools) {
+    if (!tool.pattern) continue;
+    const match = tool.pattern.match(/^(?:[a-z*]+:\/\/)?([^/?#*]+)/i);
+    const host = match?.[1]?.replace(/^(\*\.|www\.)+/, '').toLowerCase();
+    if (host?.includes('.')) sites.add(host);
+  }
+  return [...sites];
+}
+
 @page<Params, ServerData>({
-  title: ({ data }) => data?.name || 'Toolset',
+  title: ({ data }) => {
+    const name = data?.name || 'Toolset';
+    const sites = extractSites(data?.tools).slice(0, 2).join(', ');
+    return sites ? formatMeta('toolsetPageTitleWithSites', name, sites) : formatMeta('toolsetPageTitle', name);
+  },
   meta: ({ data }) => {
-    const desc = data?.description
-      ? `${data.name} for Browser4Agent: ${data.description}`
-      : 'Browser4Agent Page Tools details and source code.';
+    const name = data?.name || 'Toolset';
+    const sites = extractSites(data?.tools).slice(0, 2).join(', ');
+    const title = sites ? formatMeta('toolsetPageTitleWithSites', name, sites) : formatMeta('toolsetPageTitle', name);
+    const rawDesc = (data?.description?.trim() || '').replace(/([^.。!?])$/, '$1.');
+    const desc = sites
+      ? formatMeta('toolsetPageDescWithSites', name, sites, rawDesc)
+      : formatMeta('toolsetPageDesc', name, rawDesc);
     return {
       description: desc,
-      'og:title': `${data?.name || 'Toolset'} | Browser4Agent`,
+      'og:title': `${title} | Browser4Agent`,
       'og:description': desc,
       'og:type': 'article',
       'og:image': `${SITE_ORIGIN}/icon.png`,
@@ -60,6 +83,7 @@ export default class ToolsetDetailPage extends GemElement {
               <div>
                 <h1 class="mb-1 text-2xl font-bold tracking-tight text-zinc-900 md:text-3xl">${ts.name}</h1>
                 <div class="flex flex-wrap gap-3 text-[13px] text-zinc-400">
+                  ${extractSites(tools).map((site) => html`<span class="font-mono text-zinc-500">${site}</span>`)}
                   ${ts.author?.name ? html`<span>${i18n.get('authorLabel')}: ${ts.author.name}</span>` : ''}
                   <span>${i18n.get('toolsCount', String(tools.length))}</span>
                   <span>${i18n.get('installsCount', String(ts.installCount))}</span>

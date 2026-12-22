@@ -3,10 +3,10 @@ import { SITE_ORIGIN, TOOLSETS_REPO_URL } from '../../lib/extension-store';
 import type { ServerData } from './index.$types';
 
 @page<Record<string, never>, ServerData>({
-  title: () => i18n.get('marketTitle'),
+  title: () => i18n.get('marketPageTitle'),
   meta: () => ({
     description: i18n.get('marketSub'),
-    'og:title': `${i18n.get('marketTitle')} | Browser4Agent`,
+    'og:title': `${i18n.get('marketPageTitle')} | Browser4Agent`,
     'og:description': i18n.get('marketSub'),
     'og:type': 'website',
     'og:image': `${SITE_ORIGIN}/icon.png`,

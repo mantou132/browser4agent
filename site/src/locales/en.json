@@ -1,5 +1,5 @@
 {
-  "homeTitle": "Let any AI agent use your real browser",
+  "homeTitle": "Browser MCP & Page Tools for Your Real Browser",
   "siteDesc": "Let any AI agent use your real Chrome, Edge, or Firefox browser over local MCP or CLI Skill — with community Page Tools that cut token usage by up to 78%.",
   "navFeatures": "Features",
   "navBenchmarks": "Benchmarks",
@@ -15,8 +15,8 @@
   "heroWorksWith": "Works with",
   "featuresTitle": "Built for real browser workflows",
   "featuresSub": "Skip headless re-login loops and raw DOM token dumps.",
-  "featPageToolsTitle": "Page Tools: Tampermonkey for AI",
-  "featPageToolsDesc": "Site-specific scripts return structured JSON instead of huge accessibility trees or screenshots. Extract a 60-minute YouTube transcript (1,162 timestamped lines) in ~1 second.",
+  "featPageToolsTitle": "Page Tools: Website MCP like Tampermonkey",
+  "featPageToolsDesc": "Turn any website into structured MCP tools without waiting for official APIs. Extract a 60-minute YouTube transcript (1,162 timestamped lines) in ~1 second instead of dumping huge DOM trees.",
   "featRealBrowserTitle": "Your real, logged-in tabs",
   "featRealBrowserDesc": "Agents work directly in your existing Chrome, Edge, or Firefox sessions — no re-authenticating in a fresh headless profile.",
   "featAnyAgentTitle": "Any agent, MCP or CLI Skill",
@@ -46,7 +46,7 @@
   "step3Title": "Run setup once",
   "step3Desc": "Registers Chrome, Edge, and Firefox Native Messaging and optionally configures MCP or the CLI Skill for your agent.",
   "marketTitle": "Page Tools Market",
-  "marketSub": "Site-specific structured tools shared like userscripts. Inspect schemas and full source code before subscribing inside the Browser4Agent extension.",
+  "marketSub": "Community browser MCP tools for websites, shared like userscripts. Inspect schemas and full source code before subscribing in Browser4Agent.",
   "marketSubmit": "Submit a Toolset",
   "marketSearch": "Search toolsets (YouTube, Hacker News, GitHub, LinkedIn...)",
   "marketCount": "$1 toolsets",
@@ -73,5 +73,10 @@
   "errorHeading": "Page not found",
   "errorDesc": "The page or toolset you requested could not be found.",
   "backHome": "Back Home",
-  "footerNote": "Local-first MCP & Page Tools for real browsers · MIT License"
+  "footerNote": "Local-first MCP & Page Tools for real browsers · MIT License",
+  "marketPageTitle": "Page Tools Market — Browser MCP Tools for Websites",
+  "toolsetPageTitleWithSites": "$1 — Browser MCP Tools for $2",
+  "toolsetPageTitle": "$1 — Browser MCP Page Tools",
+  "toolsetPageDescWithSites": "$1 for $2 via Browser4Agent local browser MCP: $3 Inspect tool schemas and full source code.",
+  "toolsetPageDesc": "$1 via Browser4Agent local browser MCP: $2 Inspect tool schemas and full source code."
 }
