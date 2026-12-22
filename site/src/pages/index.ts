@@ -1,9 +1,7 @@
 import { page } from '@mantou/gemkit';
 import { localizePath } from '$gemkit/i18n';
 import { DOWNLOAD_URL, REPO_URL, SITE_ORIGIN, STORE_LINKS } from '../lib/extension-store';
-import { fetchToolsetList, type ToolsetSummary } from '../lib/market';
-
-export const prerender = false;
+import type { ServerData } from './index.$types';
 
 const AGENTS = ['Claude Code', 'Cursor', 'Codex', 'VS Code', 'Zed', 'Antigravity'];
 
@@ -41,7 +39,7 @@ const BENCHMARKS = [
   },
 ] as const;
 
-@page<Record<string, never>, ToolsetSummary[]>({
+@page<Record<string, never>, ServerData>({
   title: () => i18n.get('homeTitle'),
   meta: () => ({
     description: i18n.get('siteDesc'),
@@ -51,10 +49,9 @@ const BENCHMARKS = [
     'og:image': `${SITE_ORIGIN}/icon.png`,
     'twitter:card': 'summary',
   }),
-  load: async () => (await fetchToolsetList()).slice(0, 6),
 })
 export default class HomePage extends GemElement {
-  @property data?: ToolsetSummary[];
+  @property data?: ServerData;
 
   @template()
   #content = () => {

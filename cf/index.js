@@ -53,8 +53,18 @@ const serializeSummary = (toolset) => {
   return { ...rest, toolsCount: tools.length };
 };
 
+const KV_METADATA_LIMIT = 1024;
+const encoder = new TextEncoder();
+
+const putToolset = (env, stored) => {
+  const summary = serializeSummary(stored);
+  const options =
+    encoder.encode(JSON.stringify(summary)).byteLength <= KV_METADATA_LIMIT ? { metadata: summary } : undefined;
+  return env.MARKET_KV.put(stored.name, JSON.stringify(stored), options);
+};
+
 const sha256Hex = async (text) => {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  const buf = await crypto.subtle.digest('SHA-256', encoder.encode(text));
   return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
 };
 
@@ -74,11 +84,15 @@ const router = [
   route('GET', '/api/toolsets', async (_req, env) => {
     if (listCache && listCache.expires > Date.now()) return Response.json(listCache.toolsets);
     const { keys } = await env.MARKET_KV.list();
-    const toolsets = [];
-    for (const { name } of keys) {
-      const t = await readToolset(env, name);
-      if (t) toolsets.push(serializeSummary(t));
-    }
+    const toolsets = (
+      await Promise.all(
+        keys.map(async ({ name, metadata }) => {
+          if (metadata && typeof metadata === 'object' && 'name' in metadata) return metadata;
+          const t = await readToolset(env, name);
+          return t ? serializeSummary(t) : null;
+        }),
+      )
+    ).filter(Boolean);
     listCache = { toolsets, expires: Date.now() + LIST_CACHE_TTL };
     return Response.json(toolsets);
   }),
@@ -93,7 +107,7 @@ const router = [
         return Response.json({ error: 'toolset already exists' }, { status: 409 });
       }
       const stored = { ...input, installCount: 0, likeCount: 0, ownerHash: hash };
-      await env.MARKET_KV.put(input.name, JSON.stringify(stored));
+      await putToolset(env, stored);
       listCache = null;
       return Response.json(serialize(stored), { status: 201 });
     }),
@@ -118,7 +132,7 @@ const router = [
       const existing = await readToolset(env, name);
       if (!existing) return Response.json({ error: 'not found' }, { status: 404 });
       const stored = { ...existing, likeCount: existing.likeCount + 1 };
-      await env.MARKET_KV.put(name, JSON.stringify(stored));
+      await putToolset(env, stored);
       return Response.json({ likeCount: stored.likeCount });
     }),
   ),
@@ -131,7 +145,7 @@ const router = [
       const existing = await readToolset(env, name);
       if (!existing) return Response.json({ error: 'not found' }, { status: 404 });
       const stored = { ...existing, likeCount: Math.max(0, existing.likeCount - 1) };
-      await env.MARKET_KV.put(name, JSON.stringify(stored));
+      await putToolset(env, stored);
       return Response.json({ likeCount: stored.likeCount });
     }),
   ),
@@ -148,7 +162,7 @@ const router = [
     if (!existing) return Response.json({ error: 'not found' }, { status: 404 });
     const stored = { ...existing, installCount: existing.installCount + 1 };
     try {
-      await env.MARKET_KV.put(name, JSON.stringify(stored));
+      await putToolset(env, stored);
     } catch (err) {
       // KV write quota / per-key rate limit must not block installs; the count is best-effort.
       console.error('Failed to bump installCount', name, err);
@@ -176,7 +190,7 @@ const router = [
         likeCount: existing.likeCount,
         ownerHash: hash,
       };
-      await env.MARKET_KV.put(name, JSON.stringify(stored));
+      await putToolset(env, stored);
       listCache = null;
       return Response.json(serialize(stored), { status: 201 });
     }),

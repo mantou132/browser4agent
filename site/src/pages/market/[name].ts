@@ -1,9 +1,10 @@
-import { notFound, page } from '@mantou/gemkit';
+import { page } from '@mantou/gemkit';
 import { localizePath } from '$gemkit/i18n';
 import { SITE_ORIGIN } from '../../lib/extension-store';
-import { fetchToolsetDetail, getToolsetApiUrl, type ToolsetDetail } from '../../lib/market';
+import { getToolsetApiUrl } from '../../lib/market';
+import type { Params, ServerData } from './[name].$types';
 
-@page<{ name: string }, ToolsetDetail>({
+@page<Params, ServerData>({
   title: ({ data }) => data?.name || 'Toolset',
   meta: ({ data }) => {
     const desc = data?.description
@@ -17,20 +18,9 @@ import { fetchToolsetDetail, getToolsetApiUrl, type ToolsetDetail } from '../../
       'og:image': `${SITE_ORIGIN}/icon.png`,
     };
   },
-  load: async ({ params }) => {
-    let decoded: string;
-    try {
-      decoded = decodeURIComponent(params.name);
-    } catch {
-      notFound();
-    }
-    const detail = await fetchToolsetDetail(decoded);
-    if (!detail) notFound();
-    return detail;
-  },
 })
 export default class ToolsetDetailPage extends GemElement {
-  @property data?: ToolsetDetail;
+  @property data?: ServerData;
 
   #state = createState({ copied: false });
 
