@@ -32,7 +32,7 @@ export const STORE_LINKS = [
 /** Send desktop browsers directly to their extension store; mobile/unknown UAs fall back to /install. */
 export function extensionStoreUrl(userAgent: string): string | undefined {
   if (/Android|iPhone|iPad|iPod|Mobile/i.test(userAgent)) return;
-  if (/Firefox\/|FxiOS/i.test(userAgent)) return FIREFOX_EXTENSION_URL;
+  if (/Firefox\//i.test(userAgent)) return FIREFOX_EXTENSION_URL;
   if (/Edg\//i.test(userAgent)) return EDGE_EXTENSION_URL;
   if (/Chrome\/|Chromium\//i.test(userAgent)) return CHROME_EXTENSION_URL;
 }

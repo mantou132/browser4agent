@@ -1,87 +1,7 @@
 import { localizePath } from '$gemkit/i18n';
 import type { ToolsetSummary } from '../lib/market';
 
-const style = css`
-  :scope {
-    display: block;
-    height: 100%;
-  }
-  a.card {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    height: 100%;
-    padding: 18px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    background: var(--bg);
-    text-decoration: none;
-    color: var(--text);
-    transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
-  }
-  a.card:hover {
-    border-color: var(--line-strong);
-    transform: translateY(-2px);
-    box-shadow: 0 10px 24px -16px rgb(15 23 42 / 0.2);
-  }
-  .head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  .icon {
-    display: grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    border-radius: 10px;
-    background: var(--bg-2);
-    border: 1px solid var(--line);
-    font-size: 20px;
-    flex-shrink: 0;
-  }
-  .name {
-    font-weight: 650;
-    font-size: 15px;
-    line-height: 1.3;
-    color: var(--text);
-  }
-  .author {
-    font-size: 12px;
-    color: var(--subtle);
-    margin-top: 2px;
-  }
-  .desc {
-    margin: 0;
-    flex: 1;
-    font-size: 13.5px;
-    line-height: 1.55;
-    color: var(--muted);
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-top: 12px;
-    border-top: 1px solid var(--line);
-    font-size: 12px;
-    color: var(--subtle);
-  }
-  .pill {
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: var(--bg-2);
-    color: var(--text);
-    font-weight: 500;
-  }
-`;
-
 @customElement('app-toolset-card')
-@adoptedStyle(style)
 export class AppToolsetCardElement extends GemElement {
   @property toolset?: ToolsetSummary;
 
@@ -91,17 +11,24 @@ export class AppToolsetCardElement extends GemElement {
     if (!ts) return html``;
     const href = localizePath(i18n.currentLanguage, `/market/${encodeURIComponent(ts.name)}`);
     return html`
-      <a class="card" href=${href}>
-        <div class="head">
-          <span class="icon">${ts.icon || '📦'}</span>
-          <div>
-            <div class="name">${ts.name}</div>
-            ${ts.author?.name ? html`<div class="author">${ts.author.name}</div>` : ''}
+      <a
+        class="flex h-full flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4.5 text-zinc-900 no-underline transition hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-md"
+        href=${href}
+      >
+        <div class="flex items-center gap-3">
+          <span class="grid size-10.5 shrink-0 place-items-center rounded-xl border border-zinc-200 bg-zinc-50 text-xl">
+            ${ts.icon || '📦'}
+          </span>
+          <div class="min-w-0">
+            <div class="truncate text-[15px] font-semibold leading-snug text-zinc-900">${ts.name}</div>
+            ${ts.author?.name ? html`<div class="mt-0.5 truncate text-xs text-zinc-400">${ts.author.name}</div>` : ''}
           </div>
         </div>
-        <p class="desc">${ts.description}</p>
-        <div class="foot">
-          <span class="pill">${i18n.get('toolsCount', String(ts.toolsCount))}</span>
+        <p class="m-0 line-clamp-3 flex-1 text-[13.5px] leading-relaxed text-zinc-500">${ts.description}</p>
+        <div class="flex items-center justify-between border-t border-zinc-100 pt-3 text-xs text-zinc-400">
+          <span class="rounded-full bg-zinc-100 px-2.5 py-0.5 font-medium text-zinc-800">
+            ${i18n.get('toolsCount', String(ts.toolsCount))}
+          </span>
           <span>${i18n.get('installsCount', String(ts.installCount))} · ${i18n.get('viewDetails')} →</span>
         </div>
       </a>

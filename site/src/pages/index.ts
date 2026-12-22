@@ -7,6 +7,13 @@ export const prerender = false;
 
 const AGENTS = ['Claude Code', 'Cursor', 'Codex', 'VS Code', 'Zed', 'Antigravity'];
 
+const FEATURES = [
+  ['featPageToolsTitle', 'featPageToolsDesc'],
+  ['featRealBrowserTitle', 'featRealBrowserDesc'],
+  ['featAnyAgentTitle', 'featAnyAgentDesc'],
+  ['featLocalTitle', 'featLocalDesc'],
+] as const;
+
 const BENCHMARKS = [
   {
     titleKey: 'benchHnThreadTitle',
@@ -34,354 +41,6 @@ const BENCHMARKS = [
   },
 ] as const;
 
-const style = css`
-  :scope {
-    display: block;
-  }
-  .wrap {
-    width: min(1120px, 100% - 40px);
-    margin-inline: auto;
-  }
-  .hero {
-    padding: 72px 0 60px;
-    border-bottom: 1px solid var(--line);
-    background: radial-gradient(60% 80% at 80% 0%, rgb(15 118 110 / 0.06), transparent 70%);
-  }
-  .hero .wrap {
-    display: grid;
-    grid-template-columns: 1.1fr 0.9fr;
-    gap: 44px;
-    align-items: center;
-  }
-  .eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 4px 12px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: var(--bg-2);
-    color: var(--muted);
-    font-size: 12.5px;
-    font-weight: 500;
-  }
-  .eyebrow-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 999px;
-    background: var(--accent);
-  }
-  h1 {
-    margin: 18px 0 16px;
-    font-size: clamp(32px, 4.4vw, 50px);
-    line-height: 1.08;
-    letter-spacing: -0.035em;
-    font-weight: 800;
-  }
-  .hero-sub {
-    margin: 0 0 24px;
-    font-size: 17px;
-    color: var(--muted);
-    max-width: 540px;
-  }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    padding: 10px 18px;
-    border-radius: 10px;
-    font-size: 14px;
-    font-weight: 600;
-    transition: opacity 0.15s ease, border-color 0.15s ease;
-  }
-  .btn-primary {
-    background: var(--text);
-    color: #ffffff;
-  }
-  .btn-primary:hover {
-    opacity: 0.9;
-  }
-  .btn-secondary {
-    background: var(--bg);
-    color: var(--text);
-    border: 1px solid var(--line-strong);
-  }
-  .btn-secondary:hover {
-    border-color: var(--text);
-  }
-  .agents {
-    margin-top: 22px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    font-size: 12.5px;
-    color: var(--subtle);
-  }
-  .agent-tag {
-    padding: 2px 9px;
-    border-radius: 6px;
-    background: var(--bg-2);
-    border: 1px solid var(--line);
-    color: var(--muted);
-    font-weight: 500;
-  }
-  .terminal {
-    border-radius: 16px;
-    background: var(--code-bg);
-    border: 1px solid var(--code-line);
-    color: var(--code-text);
-    box-shadow: 0 24px 60px -24px rgb(15 23 42 / 0.45);
-    overflow: hidden;
-  }
-  .term-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 14px;
-    border-bottom: 1px solid var(--code-line);
-    font: 12px var(--mono);
-    color: var(--code-muted);
-  }
-  .dots {
-    display: flex;
-    gap: 6px;
-  }
-  .dots span {
-    width: 10px;
-    height: 10px;
-    border-radius: 999px;
-    background: #334155;
-  }
-  .term-body {
-    padding: 16px 18px;
-    font: 12.5px / 1.65 var(--mono);
-    overflow-x: auto;
-  }
-  .term-cmd {
-    color: #ffffff;
-    margin-bottom: 12px;
-  }
-  .term-prompt,
-  .term-key {
-    color: var(--code-cyan);
-  }
-  .term-prompt {
-    margin-right: 6px;
-  }
-  .term-json {
-    margin: 0;
-  }
-  .term-num {
-    color: var(--code-emerald);
-  }
-  .term-dim {
-    color: var(--code-muted);
-  }
-  .term-foot {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 10px 18px;
-    border-top: 1px solid var(--code-line);
-    background: rgb(255 255 255 / 0.03);
-    font: 12px var(--mono);
-    color: var(--code-emerald);
-  }
-  section.block {
-    padding: 64px 0;
-  }
-  section.alt {
-    background: var(--bg-2);
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-  }
-  .sec-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 26px;
-  }
-  .sec-head h2 {
-    margin: 0;
-    font-size: clamp(22px, 3vw, 30px);
-    letter-spacing: -0.025em;
-    font-weight: 750;
-  }
-  .sec-head p {
-    margin: 6px 0 0;
-    color: var(--muted);
-    font-size: 15px;
-  }
-  .sec-link {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--accent);
-    white-space: nowrap;
-  }
-  .sec-link:hover {
-    text-decoration: underline;
-  }
-  .grid-2 {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-  }
-  .grid-3 {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-  }
-  .card {
-    background: var(--bg);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 22px;
-  }
-  .card h3 {
-    margin: 0 0 8px;
-    font-size: 16px;
-    font-weight: 700;
-  }
-  .card p {
-    margin: 0;
-    font-size: 14px;
-    color: var(--muted);
-  }
-  .bench-top {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 16px;
-  }
-  .bench-title {
-    font-weight: 700;
-    font-size: 15px;
-    line-height: 1.35;
-  }
-  .badge {
-    padding: 3px 9px;
-    border-radius: 999px;
-    background: var(--accent-soft);
-    color: var(--accent-strong);
-    font-size: 12px;
-    font-weight: 700;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-  .bars {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .bar-meta {
-    display: flex;
-    justify-content: space-between;
-    font-size: 12.5px;
-    color: var(--muted);
-    margin-bottom: 4px;
-  }
-  .bar-meta strong {
-    color: var(--text);
-  }
-  .bar-track {
-    height: 7px;
-    border-radius: 999px;
-    background: var(--bg-3);
-    overflow: hidden;
-  }
-  .bar-fill {
-    height: 100%;
-    border-radius: 999px;
-    background: #cbd5e1;
-  }
-  .bar-fill.b4a {
-    background: var(--accent);
-  }
-  .bench-note {
-    margin: 14px 0 0;
-    font-size: 12.5px;
-    color: var(--subtle);
-  }
-  .steps {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    max-width: 780px;
-  }
-  .step {
-    display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
-    gap: 16px;
-    align-items: start;
-  }
-  .step-num {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 999px;
-    background: var(--text);
-    color: #ffffff;
-    font-size: 13px;
-    font-weight: 700;
-  }
-  .store-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 12px;
-  }
-  .store-pill {
-    padding: 6px 12px;
-    border-radius: 8px;
-    border: 1px solid var(--line-strong);
-    background: var(--bg-2);
-    font-size: 13px;
-    font-weight: 600;
-  }
-  .store-pill:hover {
-    border-color: var(--text);
-  }
-  details.more {
-    margin-top: 12px;
-    font-size: 13px;
-    color: var(--muted);
-  }
-  details.more summary {
-    cursor: pointer;
-    font-weight: 500;
-  }
-  .dl-links {
-    margin-top: 10px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    font-size: 12.5px;
-  }
-  .dl-links a {
-    color: var(--accent);
-    font-weight: 500;
-  }
-  @media (max-width: 900px) {
-    .hero .wrap,
-    .grid-2,
-    .grid-3 {
-      grid-template-columns: 1fr;
-    }
-    .hero {
-      padding: 48px 0;
-    }
-  }
-`;
-
 @page<Record<string, never>, ToolsetSummary[]>({
   title: () => i18n.get('homeTitle'),
   meta: () => ({
@@ -394,7 +53,6 @@ const style = css`
   }),
   load: async () => (await fetchToolsetList()).slice(0, 6),
 })
-@adoptedStyle(style)
 export default class HomePage extends GemElement {
   @property data?: ToolsetSummary[];
 
@@ -406,46 +64,73 @@ export default class HomePage extends GemElement {
     return html`
       <app-site-nav></app-site-nav>
 
-      <section class="hero">
-        <div class="wrap">
+      <section class="border-b border-zinc-200 bg-[radial-gradient(60%_80%_at_80%_0%,rgb(15_118_110/0.06),transparent_70%)] py-12 md:py-18">
+        <div class="mx-auto grid w-full max-w-6xl items-center gap-11 px-5 lg:grid-cols-[1.1fr_0.9fr]">
           <div>
-            <span class="eyebrow">
-              <span class="eyebrow-dot"></span>
+            <span class="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-xs font-medium text-zinc-600">
+              <span class="size-1.5 rounded-full bg-teal-700"></span>
               ${i18n.get('heroEyebrow')}
             </span>
-            <h1>${i18n.get('heroTitle')}</h1>
-            <p class="hero-sub">${i18n.get('heroSub')}</p>
-            <div class="actions">
-              <a class="btn btn-primary" href=${localizePath(lang, '/install')}>${i18n.get('heroInstall')}</a>
-              <a class="btn btn-secondary" href=${localizePath(lang, '/market')}>${i18n.get('heroMarket')}</a>
-              <a class="btn btn-secondary" href=${REPO_URL} target="_blank" rel="noopener noreferrer">
+            <h1 class="mt-4.5 mb-4 text-4xl font-extrabold leading-[1.08] tracking-tight text-zinc-900 md:text-5xl">
+              ${i18n.get('heroTitle')}
+            </h1>
+            <p class="mb-6 max-w-xl text-[17px] leading-relaxed text-zinc-500">${i18n.get('heroSub')}</p>
+            <div class="flex flex-wrap gap-2.5">
+              <a
+                class="inline-flex items-center rounded-xl bg-zinc-900 px-4.5 py-2.5 text-sm font-semibold text-white transition hover:bg-zinc-800"
+                href=${localizePath(lang, '/install')}
+              >
+                ${i18n.get('heroInstall')}
+              </a>
+              <a
+                class="inline-flex items-center rounded-xl border border-zinc-300 bg-white px-4.5 py-2.5 text-sm font-semibold text-zinc-900 transition hover:border-zinc-900"
+                href=${localizePath(lang, '/market')}
+              >
+                ${i18n.get('heroMarket')}
+              </a>
+              <a
+                class="inline-flex items-center rounded-xl border border-zinc-300 bg-white px-4.5 py-2.5 text-sm font-semibold text-zinc-900 transition hover:border-zinc-900"
+                href=${REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 ${i18n.get('heroGithub')}
               </a>
             </div>
-            <div class="agents">
+            <div class="mt-5.5 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
               <span>${i18n.get('heroWorksWith')}:</span>
-              ${AGENTS.map((a) => html`<span class="agent-tag">${a}</span>`)}
+              ${AGENTS.map(
+                (a) =>
+                  html`<span class="rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 font-medium text-zinc-600">${a}</span>`,
+              )}
             </div>
           </div>
 
-          <div class="terminal" aria-label="Page Tool structured output example">
-            <div class="term-bar">
-              <span class="dots"><span></span><span></span><span></span></span>
+          <div
+            class="overflow-hidden rounded-2xl border border-slate-800 bg-[#11131a] text-slate-200 shadow-2xl shadow-slate-900/25"
+            aria-label="Page Tool structured output example"
+          >
+            <div class="flex items-center justify-between border-b border-slate-800 px-3.5 py-2.5 font-mono text-xs text-slate-400">
+              <span class="flex gap-1.5">
+                <span class="size-2.5 rounded-full bg-slate-700"></span>
+                <span class="size-2.5 rounded-full bg-slate-700"></span>
+                <span class="size-2.5 rounded-full bg-slate-700"></span>
+              </span>
               <span>127.0.0.1:39271/mcp</span>
             </div>
-            <div class="term-body">
-              <div class="term-cmd">
-                <span class="term-prompt">$</span>browser4agent --tool execute_tab_tool --name get_thread
+            <div class="overflow-x-auto px-4.5 py-4 font-mono text-[12.5px] leading-relaxed">
+              <div class="mb-3 text-white">
+                <span class="mr-1.5 text-cyan-400">$</span>browser4agent --tool execute_tab_tool --name get_thread
               </div>
-              <pre class="term-json">{
-  <span class="term-key">"toolset"</span>: "Hacker News Tools",
-  <span class="term-key">"comments"</span>: <span class="term-num">719</span>,
-  <span class="term-key">"depthPreserved"</span>: <span class="term-num">true</span>,
-  <span class="term-key">"tokens"</span>: <span class="term-num">83918</span>, <span class="term-dim">// vs 389,996 Playwright MCP</span>
-  <span class="term-key">"cloudRelay"</span>: <span class="term-num">false</span>
+              <pre class="m-0">{
+  <span class="text-cyan-400">"toolset"</span>: "Hacker News Tools",
+  <span class="text-cyan-400">"comments"</span>: <span class="text-emerald-400">719</span>,
+  <span class="text-cyan-400">"depthPreserved"</span>: <span class="text-emerald-400">true</span>,
+  <span class="text-cyan-400">"tokens"</span>: <span class="text-emerald-400">83918</span>, <span class="text-slate-400">// vs 389,996 Playwright MCP</span>
+  <span class="text-cyan-400">"cloudRelay"</span>: <span class="text-emerald-400">false</span>
 }</pre>
             </div>
-            <div class="term-foot">
+            <div class="flex flex-wrap justify-between gap-3 border-t border-slate-800 bg-white/[0.03] px-4.5 py-2.5 font-mono text-xs text-emerald-400">
               <span>-78% tokens · same coverage</span>
               <span>YouTube 60m → 1,162 lines in ~1s</span>
             </div>
@@ -453,44 +138,34 @@ export default class HomePage extends GemElement {
         </div>
       </section>
 
-      <section id="features" class="block">
-        <div class="wrap">
-          <div class="sec-head">
-            <div>
-              <h2>${i18n.get('featuresTitle')}</h2>
-              <p>${i18n.get('featuresSub')}</p>
-            </div>
+      <section id="features" class="py-16">
+        <div class="mx-auto w-full max-w-6xl px-5">
+          <div class="mb-7">
+            <h2 class="text-2xl font-bold tracking-tight text-zinc-900 md:text-3xl">${i18n.get('featuresTitle')}</h2>
+            <p class="mt-1.5 text-[15px] text-zinc-500">${i18n.get('featuresSub')}</p>
           </div>
-          <div class="grid-2">
-            <div class="card">
-              <h3>${i18n.get('featPageToolsTitle')}</h3>
-              <p>${i18n.get('featPageToolsDesc')}</p>
-            </div>
-            <div class="card">
-              <h3>${i18n.get('featRealBrowserTitle')}</h3>
-              <p>${i18n.get('featRealBrowserDesc')}</p>
-            </div>
-            <div class="card">
-              <h3>${i18n.get('featAnyAgentTitle')}</h3>
-              <p>${i18n.get('featAnyAgentDesc')}</p>
-            </div>
-            <div class="card">
-              <h3>${i18n.get('featLocalTitle')}</h3>
-              <p>${i18n.get('featLocalDesc')}</p>
-            </div>
+          <div class="grid gap-4 md:grid-cols-2">
+            ${FEATURES.map(
+              ([titleKey, descKey]) => html`
+                <div class="rounded-2xl border border-zinc-200 bg-white p-5.5">
+                  <h3 class="mb-2 text-base font-bold text-zinc-900">${i18n.get(titleKey)}</h3>
+                  <p class="m-0 text-sm leading-relaxed text-zinc-500">${i18n.get(descKey)}</p>
+                </div>
+              `,
+            )}
           </div>
         </div>
       </section>
 
-      <section id="benchmarks" class="block alt">
-        <div class="wrap">
-          <div class="sec-head">
+      <section id="benchmarks" class="border-y border-zinc-200 bg-zinc-50 py-16">
+        <div class="mx-auto w-full max-w-6xl px-5">
+          <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2>${i18n.get('benchTitle')}</h2>
-              <p>${i18n.get('benchSub')}</p>
+              <h2 class="text-2xl font-bold tracking-tight text-zinc-900 md:text-3xl">${i18n.get('benchTitle')}</h2>
+              <p class="mt-1.5 text-[15px] text-zinc-500">${i18n.get('benchSub')}</p>
             </div>
             <a
-              class="sec-link"
+              class="whitespace-nowrap text-sm font-semibold text-teal-700 hover:underline"
               href=${`${REPO_URL}/blob/main/docs/benchmarks.md`}
               target="_blank"
               rel="noopener noreferrer"
@@ -498,40 +173,48 @@ export default class HomePage extends GemElement {
               ${i18n.get('benchFullLink')} →
             </a>
           </div>
-          <div class="grid-3">
+          <div class="grid gap-4 lg:grid-cols-3">
             ${BENCHMARKS.map((b) => {
               const b4aPct = Math.max(8, Math.round((b.b4a / b.playwright) * 100));
               const dtPct = Math.round((b.devtools / b.playwright) * 100);
               return html`
-                <div class="card">
-                  <div class="bench-top">
-                    <span class="bench-title">${i18n.get(b.titleKey)}</span>
-                    <span class="badge">${b.reduction} ${i18n.get('benchSaved')}</span>
+                <div class="rounded-2xl border border-zinc-200 bg-white p-5.5">
+                  <div class="mb-4 flex items-start justify-between gap-2.5">
+                    <span class="text-[15px] font-bold leading-snug text-zinc-900">${i18n.get(b.titleKey)}</span>
+                    <span class="shrink-0 whitespace-nowrap rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-bold text-teal-800">
+                      ${b.reduction} ${i18n.get('benchSaved')}
+                    </span>
                   </div>
-                  <div class="bars">
+                  <div class="flex flex-col gap-2.5">
                     <div>
-                      <div class="bar-meta">
-                        <strong>Browser4Agent</strong>
-                        <strong>${b.b4a.toLocaleString()}</strong>
+                      <div class="mb-1 flex justify-between text-xs font-semibold text-zinc-900">
+                        <span>Browser4Agent</span>
+                        <span>${b.b4a.toLocaleString()}</span>
                       </div>
-                      <div class="bar-track"><div class="bar-fill b4a" style=${`width:${b4aPct}%`}></div></div>
+                      <div class="h-1.5 overflow-hidden rounded-full bg-zinc-100">
+                        <div class="h-full rounded-full bg-teal-700" style=${`width:${b4aPct}%`}></div>
+                      </div>
                     </div>
                     <div>
-                      <div class="bar-meta">
+                      <div class="mb-1 flex justify-between text-xs text-zinc-500">
                         <span>Chrome DevTools MCP</span>
                         <span>${b.devtools.toLocaleString()}</span>
                       </div>
-                      <div class="bar-track"><div class="bar-fill" style=${`width:${dtPct}%`}></div></div>
+                      <div class="h-1.5 overflow-hidden rounded-full bg-zinc-100">
+                        <div class="h-full rounded-full bg-slate-300" style=${`width:${dtPct}%`}></div>
+                      </div>
                     </div>
                     <div>
-                      <div class="bar-meta">
+                      <div class="mb-1 flex justify-between text-xs text-zinc-500">
                         <span>Playwright MCP</span>
                         <span>${b.playwright.toLocaleString()}</span>
                       </div>
-                      <div class="bar-track"><div class="bar-fill" style="width:100%"></div></div>
+                      <div class="h-1.5 overflow-hidden rounded-full bg-zinc-100">
+                        <div class="h-full w-full rounded-full bg-slate-300"></div>
+                      </div>
                     </div>
                   </div>
-                  <p class="bench-note">${i18n.get(b.noteKey)}</p>
+                  <p class="mt-3.5 mb-0 text-xs text-zinc-400">${i18n.get(b.noteKey)}</p>
                 </div>
               `;
             })}
@@ -542,16 +225,21 @@ export default class HomePage extends GemElement {
       ${
         featured.length > 0
           ? html`
-              <section class="block">
-                <div class="wrap">
-                  <div class="sec-head">
+              <section class="py-16">
+                <div class="mx-auto w-full max-w-6xl px-5">
+                  <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
                     <div>
-                      <h2>${i18n.get('featuredTitle')}</h2>
-                      <p>${i18n.get('featuredSub')}</p>
+                      <h2 class="text-2xl font-bold tracking-tight text-zinc-900 md:text-3xl">${i18n.get('featuredTitle')}</h2>
+                      <p class="mt-1.5 text-[15px] text-zinc-500">${i18n.get('featuredSub')}</p>
                     </div>
-                    <a class="sec-link" href=${localizePath(lang, '/market')}>${i18n.get('featuredAll')} →</a>
+                    <a
+                      class="whitespace-nowrap text-sm font-semibold text-teal-700 hover:underline"
+                      href=${localizePath(lang, '/market')}
+                    >
+                      ${i18n.get('featuredAll')} →
+                    </a>
                   </div>
-                  <div class="grid-3">
+                  <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                     ${featured.map((ts) => html`<app-toolset-card .toolset=${ts}></app-toolset-card>`)}
                   </div>
                 </div>
@@ -560,52 +248,59 @@ export default class HomePage extends GemElement {
           : ''
       }
 
-      <section id="start" class="block alt">
-        <div class="wrap">
-          <div class="sec-head">
-            <div>
-              <h2>${i18n.get('startTitle')}</h2>
-              <p>${i18n.get('startSub')}</p>
-            </div>
+      <section id="start" class="border-t border-zinc-200 bg-zinc-50 py-16">
+        <div class="mx-auto w-full max-w-6xl px-5">
+          <div class="mb-7">
+            <h2 class="text-2xl font-bold tracking-tight text-zinc-900 md:text-3xl">${i18n.get('startTitle')}</h2>
+            <p class="mt-1.5 text-[15px] text-zinc-500">${i18n.get('startSub')}</p>
           </div>
-          <div class="steps">
-            <div class="card step">
-              <span class="step-num">1</span>
+          <div class="flex max-w-3xl flex-col gap-3.5">
+            <div class="grid grid-cols-[2rem_minmax(0,1fr)] items-start gap-4 rounded-2xl border border-zinc-200 bg-white p-5.5">
+              <span class="grid size-8 place-items-center rounded-full bg-zinc-900 text-xs font-bold text-white">1</span>
               <div>
-                <h3>${i18n.get('step1Title')}</h3>
-                <p>${i18n.get('step1Desc')}</p>
-                <div class="store-pills">
+                <h3 class="mb-1.5 text-base font-bold text-zinc-900">${i18n.get('step1Title')}</h3>
+                <p class="m-0 text-sm text-zinc-500">${i18n.get('step1Desc')}</p>
+                <div class="mt-3 flex flex-wrap gap-2">
                   ${STORE_LINKS.map(
                     (s) => html`
-                      <a class="store-pill" href=${s.url} target="_blank" rel="noopener noreferrer">${s.browser} →</a>
+                      <a
+                        class="rounded-lg border border-zinc-300 bg-zinc-50 px-3 py-1.5 text-[13px] font-semibold text-zinc-900 transition hover:border-zinc-900"
+                        href=${s.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        ${s.browser} →
+                      </a>
                     `,
                   )}
                 </div>
               </div>
             </div>
-            <div class="card step">
-              <span class="step-num">2</span>
+
+            <div class="grid grid-cols-[2rem_minmax(0,1fr)] items-start gap-4 rounded-2xl border border-zinc-200 bg-white p-5.5">
+              <span class="grid size-8 place-items-center rounded-full bg-zinc-900 text-xs font-bold text-white">2</span>
               <div>
-                <h3>${i18n.get('step2Title')}</h3>
-                <p>${i18n.get('step2Desc')}</p>
+                <h3 class="mb-1.5 text-base font-bold text-zinc-900">${i18n.get('step2Title')}</h3>
+                <p class="m-0 text-sm text-zinc-500">${i18n.get('step2Desc')}</p>
                 <app-cmd command="brew install mantou132/tap/browser4agent"></app-cmd>
-                <details class="more">
-                  <summary>${i18n.get('step2More')}</summary>
+                <details class="mt-3 text-[13px] text-zinc-500">
+                  <summary class="cursor-pointer font-medium">${i18n.get('step2More')}</summary>
                   <app-cmd command="winget install --id Mantou.Browser4Agent --exact"></app-cmd>
                   <app-cmd command="cargo install browser4agent"></app-cmd>
-                  <div class="dl-links">
-                    <a href=${`${DOWNLOAD_URL}/browser4agent-aarch64-apple-darwin.tar.gz`}>macOS arm64</a>
-                    <a href=${`${DOWNLOAD_URL}/browser4agent-x86_64-pc-windows-msvc.zip`}>Windows x64</a>
-                    <a href=${`${DOWNLOAD_URL}/browser4agent-x86_64-unknown-linux-gnu.tar.gz`}>Linux x64</a>
+                  <div class="mt-2.5 flex flex-wrap gap-3 text-xs font-medium text-teal-700">
+                    <a class="hover:underline" href=${`${DOWNLOAD_URL}/browser4agent-aarch64-apple-darwin.tar.gz`}>macOS arm64</a>
+                    <a class="hover:underline" href=${`${DOWNLOAD_URL}/browser4agent-x86_64-pc-windows-msvc.zip`}>Windows x64</a>
+                    <a class="hover:underline" href=${`${DOWNLOAD_URL}/browser4agent-x86_64-unknown-linux-gnu.tar.gz`}>Linux x64</a>
                   </div>
                 </details>
               </div>
             </div>
-            <div class="card step">
-              <span class="step-num">3</span>
+
+            <div class="grid grid-cols-[2rem_minmax(0,1fr)] items-start gap-4 rounded-2xl border border-zinc-200 bg-white p-5.5">
+              <span class="grid size-8 place-items-center rounded-full bg-zinc-900 text-xs font-bold text-white">3</span>
               <div>
-                <h3>${i18n.get('step3Title')}</h3>
-                <p>${i18n.get('step3Desc')}</p>
+                <h3 class="mb-1.5 text-base font-bold text-zinc-900">${i18n.get('step3Title')}</h3>
+                <p class="m-0 text-sm text-zinc-500">${i18n.get('step3Desc')}</p>
                 <app-cmd command="browser4agent"></app-cmd>
               </div>
             </div>

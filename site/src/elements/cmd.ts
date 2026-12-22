@@ -1,45 +1,4 @@
-const style = css`
-  :scope {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 10px;
-    padding: 10px 12px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--bg-2);
-    font: 13px var(--mono);
-  }
-  code {
-    flex: 1;
-    overflow-x: auto;
-    white-space: nowrap;
-    color: var(--text);
-  }
-  code::before {
-    content: '$ ';
-    color: var(--accent);
-    font-weight: 700;
-  }
-  button {
-    padding: 4px 9px;
-    border: 1px solid var(--line);
-    border-radius: 7px;
-    background: var(--bg);
-    color: var(--muted);
-    font: 12px -apple-system, BlinkMacSystemFont, sans-serif;
-    font-weight: 500;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-  button:hover {
-    color: var(--text);
-    border-color: var(--line-strong);
-  }
-`;
-
 @customElement('app-cmd')
-@adoptedStyle(style)
 export class AppCmdElement extends GemElement {
   @attribute command: string;
 
@@ -57,7 +16,17 @@ export class AppCmdElement extends GemElement {
 
   @template()
   #content = () => html`
-    <code>${this.command}</code>
-    <button type="button" @click=${this.#copy}>${i18n.get(this.#state.copied ? 'copied' : 'copy')}</button>
+    <div class="mt-2.5 flex items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 font-mono text-[13px]">
+      <code class="flex-1 overflow-x-auto whitespace-nowrap text-zinc-900">
+        <span class="mr-1.5 font-bold text-teal-700">$</span>${this.command}
+      </code>
+      <button
+        type="button"
+        class="shrink-0 cursor-pointer rounded-md border border-zinc-200 bg-white px-2.5 py-1 font-sans text-xs font-medium text-zinc-600 transition hover:border-zinc-400 hover:text-zinc-900"
+        @click=${this.#copy}
+      >
+        ${i18n.get(this.#state.copied ? 'copied' : 'copy')}
+      </button>
+    </div>
   `;
 }

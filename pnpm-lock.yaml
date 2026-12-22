@@ -85,9 +85,15 @@ importers:
       '@rsbuild/core':
         specifier: ^2.0.15
         version: 2.3.10(core-js@3.47.0)
+      '@tailwindcss/postcss':
+        specifier: ^4.3.0
+        version: 4.3.0
       '@types/node':
         specifier: ^22.13.10
         version: 22.20.8
+      tailwindcss:
+        specifier: ^4.3.0
+        version: 4.3.0(patch_hash=3ca51868dda3a67e24cb085a2743934040e76ca2caa3ee5eb7b0095bf136f882)
       typescript:
         specifier: ^5.8.0
         version: 5.9.3

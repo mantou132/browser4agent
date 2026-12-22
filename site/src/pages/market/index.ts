@@ -4,91 +4,6 @@ import { fetchToolsetList, type ToolsetSummary } from '../../lib/market';
 
 export const prerender = false;
 
-const style = css`
-  :scope {
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
-  }
-  main {
-    flex: 1;
-    width: min(1120px, 100% - 40px);
-    margin: 44px auto 72px;
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-  }
-  .head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 16px;
-  }
-  h1 {
-    margin: 0 0 6px;
-    font-size: clamp(26px, 3.8vw, 36px);
-    letter-spacing: -0.03em;
-    font-weight: 800;
-  }
-  .sub {
-    margin: 0;
-    max-width: 660px;
-    color: var(--muted);
-    font-size: 15px;
-  }
-  .submit-btn {
-    padding: 8px 14px;
-    border: 1px solid var(--line-strong);
-    border-radius: 9px;
-    background: var(--bg);
-    font-size: 13.5px;
-    font-weight: 600;
-    color: var(--text);
-    white-space: nowrap;
-  }
-  .submit-btn:hover {
-    border-color: var(--text);
-  }
-  .bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
-  }
-  input.search {
-    width: 100%;
-    max-width: 440px;
-    padding: 10px 14px;
-    border: 1px solid var(--line-strong);
-    border-radius: 10px;
-    background: var(--bg);
-    font-size: 14px;
-    color: var(--text);
-    outline: none;
-  }
-  input.search:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgb(15 118 110 / 0.12);
-  }
-  .count {
-    font-size: 13px;
-    color: var(--subtle);
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
-    gap: 16px;
-  }
-  .empty {
-    padding: 48px 16px;
-    text-align: center;
-    border: 1px dashed var(--line-strong);
-    border-radius: 14px;
-    color: var(--subtle);
-  }
-`;
-
 @page<Record<string, never>, ToolsetSummary[]>({
   title: () => i18n.get('marketTitle'),
   meta: () => ({
@@ -100,7 +15,6 @@ const style = css`
   }),
   load: fetchToolsetList,
 })
-@adoptedStyle(style)
 export default class MarketPage extends GemElement {
   @property data?: ToolsetSummary[];
 
@@ -120,40 +34,53 @@ export default class MarketPage extends GemElement {
       : all;
 
     return html`
-      <app-site-nav></app-site-nav>
-      <main>
-        <div class="head">
-          <div>
-            <h1>${i18n.get('marketTitle')}</h1>
-            <p class="sub">${i18n.get('marketSub')}</p>
+      <div class="flex min-h-screen flex-col">
+        <app-site-nav></app-site-nav>
+        <main class="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-5 pt-11 pb-18">
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 class="mb-1.5 text-3xl font-extrabold tracking-tight text-zinc-900 md:text-4xl">
+                ${i18n.get('marketTitle')}
+              </h1>
+              <p class="m-0 max-w-2xl text-[15px] text-zinc-500">${i18n.get('marketSub')}</p>
+            </div>
+            <a
+              class="whitespace-nowrap rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-[13.5px] font-semibold text-zinc-900 transition hover:border-zinc-900"
+              href=${TOOLSETS_REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              ${i18n.get('marketSubmit')} →
+            </a>
           </div>
-          <a class="submit-btn" href=${TOOLSETS_REPO_URL} target="_blank" rel="noopener noreferrer">
-            ${i18n.get('marketSubmit')} →
-          </a>
-        </div>
 
-        <div class="bar">
-          <input
-            class="search"
-            type="search"
-            placeholder=${i18n.get('marketSearch')}
-            .value=${this.#state.query}
-            @input=${(e: Event) => this.#state({ query: (e.target as HTMLInputElement).value })}
-          />
-          <span class="count">${i18n.get('marketCount', String(filtered.length))}</span>
-        </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <input
+              class="w-full max-w-md rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 outline-none transition focus:border-teal-700 focus:ring-3 focus:ring-teal-700/15"
+              type="search"
+              placeholder=${i18n.get('marketSearch')}
+              .value=${this.#state.query}
+              @input=${(e: Event) => this.#state({ query: (e.target as HTMLInputElement).value })}
+            />
+            <span class="text-[13px] text-zinc-400">${i18n.get('marketCount', String(filtered.length))}</span>
+          </div>
 
-        ${
-          filtered.length > 0
-            ? html`
-                <div class="grid">
-                  ${filtered.map((ts) => html`<app-toolset-card .toolset=${ts}></app-toolset-card>`)}
-                </div>
-              `
-            : html`<div class="empty">${i18n.get('marketEmpty')}</div>`
-        }
-      </main>
-      <app-site-footer></app-site-footer>
+          ${
+            filtered.length > 0
+              ? html`
+                  <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    ${filtered.map((ts) => html`<app-toolset-card .toolset=${ts}></app-toolset-card>`)}
+                  </div>
+                `
+              : html`
+                  <div class="rounded-2xl border border-dashed border-zinc-300 px-4 py-12 text-center text-sm text-zinc-400">
+                    ${i18n.get('marketEmpty')}
+                  </div>
+                `
+          }
+        </main>
+        <app-site-footer></app-site-footer>
+      </div>
     `;
   };
 }

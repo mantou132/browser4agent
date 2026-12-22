@@ -1,55 +1,19 @@
-:root {
-  --bg: #ffffff;
-  --bg-2: #f6f7f9;
-  --bg-3: #eff1f5;
-  --line: #e6e7ec;
-  --line-strong: #d0d3dc;
-  --text: #15161c;
-  --muted: #5d606d;
-  --subtle: #787c8a;
-  --accent: #0f766e;
-  --accent-strong: #115e59;
-  --accent-soft: #f0fdfa;
-  --code-bg: #11131a;
-  --code-line: #232734;
-  --code-text: #e5e7eb;
-  --code-muted: #94a3b8;
-  --code-cyan: #22d3ee;
-  --code-emerald: #34d399;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  color-scheme: light;
-}
+@import "tailwindcss";
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: light;
+  }
 
-html {
-  scroll-behavior: smooth;
-}
+  body {
+    @apply bg-white text-zinc-900 antialiased;
+  }
 
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font:
-    16px / 1.6 -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    Inter,
-    Roboto,
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-code,
-pre {
-  font-family: var(--mono);
+  app-site-nav,
+  app-site-footer,
+  app-cmd,
+  app-toolset-card {
+    display: block;
+  }
 }

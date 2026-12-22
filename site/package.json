@@ -15,7 +15,9 @@
   },
   "devDependencies": {
     "@rsbuild/core": "^2.0.15",
+    "@tailwindcss/postcss": "^4.3.0",
     "@types/node": "^22.13.10",
+    "tailwindcss": "^4.3.0",
     "typescript": "^5.8.0"
   }
 }
