@@ -16,4 +16,9 @@
   app-toolset-card {
     display: block;
   }
+
+  gem-link {
+    color: inherit;
+    text-decoration: none;
+  }
 }

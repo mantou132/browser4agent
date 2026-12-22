@@ -18,13 +18,13 @@ export class AppSiteNavElement extends GemElement {
     return html`
       <header class="sticky top-0 z-20 border-b border-zinc-200 bg-white/85 backdrop-blur-md">
         <nav class="mx-auto flex h-15 w-full max-w-6xl items-center gap-6 px-5">
-          <a
-            class="inline-flex items-center gap-2.5 text-[15px] font-bold tracking-tight text-zinc-900 no-underline"
-            href=${localizePath(lang, '/')}
+          <gem-link
+            class="inline-flex items-center gap-2.5 text-[15px] font-bold tracking-tight text-zinc-900"
+            path="/"
           >
             <img class="size-7 rounded-lg" src="/icon.png" alt="Browser4Agent" />
             <span>Browser4Agent</span>
-          </a>
+          </gem-link>
 
           <div class="ml-auto flex items-center gap-5 text-sm">
             ${
@@ -42,17 +42,17 @@ export class AppSiteNavElement extends GemElement {
                   `
                 : ''
             }
-            <a
+            <gem-link
               class=${
                 isMarket
                   ? 'whitespace-nowrap font-semibold text-zinc-900'
                   : 'whitespace-nowrap text-zinc-500 transition hover:text-zinc-900'
               }
-              href=${localizePath(lang, '/market')}
+              path="/market"
               aria-current=${isMarket ? 'page' : 'false'}
             >
               ${i18n.get('navMarket')}
-            </a>
+            </gem-link>
             <a
               class="hidden text-zinc-500 transition hover:text-zinc-900 md:inline"
               href=${REPO_URL}

@@ -82,12 +82,12 @@ export default class HomePage extends GemElement {
               >
                 ${i18n.get('heroInstall')}
               </a>
-              <a
+              <gem-link
                 class="inline-flex items-center rounded-xl border border-zinc-300 bg-white px-4.5 py-2.5 text-sm font-semibold text-zinc-900 transition hover:border-zinc-900"
-                href=${localizePath(lang, '/market')}
+                path="/market"
               >
                 ${i18n.get('heroMarket')}
-              </a>
+              </gem-link>
               <a
                 class="inline-flex items-center rounded-xl border border-zinc-300 bg-white px-4.5 py-2.5 text-sm font-semibold text-zinc-900 transition hover:border-zinc-900"
                 href=${REPO_URL}
@@ -232,12 +232,12 @@ export default class HomePage extends GemElement {
                       <h2 class="text-2xl font-bold tracking-tight text-zinc-900 md:text-3xl">${i18n.get('featuredTitle')}</h2>
                       <p class="mt-1.5 text-[15px] text-zinc-500">${i18n.get('featuredSub')}</p>
                     </div>
-                    <a
+                    <gem-link
                       class="whitespace-nowrap text-sm font-semibold text-teal-700 hover:underline"
-                      href=${localizePath(lang, '/market')}
+                      path="/market"
                     >
                       ${i18n.get('featuredAll')} →
-                    </a>
+                    </gem-link>
                   </div>
                   <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                     ${featured.map((ts) => html`<app-toolset-card .toolset=${ts}></app-toolset-card>`)}
