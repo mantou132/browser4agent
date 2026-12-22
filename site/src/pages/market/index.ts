@@ -1,6 +1,8 @@
 import { page } from '@mantou/gemkit';
-import { TOOLSETS_REPO_URL } from '../../lib/extension-store';
+import { SITE_ORIGIN, TOOLSETS_REPO_URL } from '../../lib/extension-store';
 import { fetchToolsetList, type ToolsetSummary } from '../../lib/market';
+
+export const prerender = false;
 
 const style = css`
   :scope {
@@ -89,11 +91,14 @@ const style = css`
 
 @page<Record<string, never>, ToolsetSummary[]>({
   title: () => i18n.get('marketTitle'),
-  meta: () => ({ description: i18n.get('marketSub') }),
-  load: async () => {
-    const list = await fetchToolsetList();
-    return list.toSorted((a, b) => b.installCount - a.installCount || a.name.localeCompare(b.name));
-  },
+  meta: () => ({
+    description: i18n.get('marketSub'),
+    'og:title': `${i18n.get('marketTitle')} | Browser4Agent`,
+    'og:description': i18n.get('marketSub'),
+    'og:type': 'website',
+    'og:image': `${SITE_ORIGIN}/icon.png`,
+  }),
+  load: fetchToolsetList,
 })
 @adoptedStyle(style)
 export default class MarketPage extends GemElement {

@@ -1,34 +1,36 @@
 import { page } from '@mantou/gemkit';
 import { localizePath } from '$gemkit/i18n';
-import { DOWNLOAD_URL, REPO_URL, STORE_LINKS } from '../lib/extension-store';
-import { fetchToolsetList, getFeaturedToolsets, type ToolsetSummary } from '../lib/market';
+import { DOWNLOAD_URL, REPO_URL, SITE_ORIGIN, STORE_LINKS } from '../lib/extension-store';
+import { fetchToolsetList, type ToolsetSummary } from '../lib/market';
+
+export const prerender = false;
 
 const AGENTS = ['Claude Code', 'Cursor', 'Codex', 'VS Code', 'Zed', 'Antigravity'];
 
 const BENCHMARKS = [
   {
-    task: 'Hacker News (~700 comments)',
+    titleKey: 'benchHnThreadTitle',
+    noteKey: 'benchHnThreadNote',
     b4a: 83918,
     devtools: 201548,
     playwright: 389996,
     reduction: '-78%',
-    note: '719 comments with reply depth via get_thread',
   },
   {
-    task: 'GitHub PR (188 comments)',
+    titleKey: 'benchGhPrTitle',
+    noteKey: 'benchGhPrNote',
     b4a: 33255,
     devtools: 100304,
     playwright: 123042,
     reduction: '-73%',
-    note: 'Full PR conversation & review threads in one call',
   },
   {
-    task: 'HN Front Page (30 stories)',
+    titleKey: 'benchHnFrontTitle',
+    noteKey: 'benchHnFrontNote',
     b4a: 3424,
     devtools: 10049,
     playwright: 13638,
     reduction: '-75%',
-    note: 'Structured stories with scores, URLs, and counts',
   },
 ] as const;
 
@@ -40,17 +42,15 @@ const style = css`
     width: min(1120px, 100% - 40px);
     margin-inline: auto;
   }
-
-  /* Hero */
   .hero {
-    padding: 76px 0 64px;
+    padding: 72px 0 60px;
     border-bottom: 1px solid var(--line);
     background: radial-gradient(60% 80% at 80% 0%, rgb(15 118 110 / 0.06), transparent 70%);
   }
   .hero .wrap {
     display: grid;
     grid-template-columns: 1.1fr 0.9fr;
-    gap: 48px;
+    gap: 44px;
     align-items: center;
   }
   .eyebrow {
@@ -77,12 +77,10 @@ const style = css`
     line-height: 1.08;
     letter-spacing: -0.035em;
     font-weight: 800;
-    color: var(--text);
   }
   .hero-sub {
-    margin: 0 0 26px;
+    margin: 0 0 24px;
     font-size: 17px;
-    line-height: 1.6;
     color: var(--muted);
     max-width: 540px;
   }
@@ -94,13 +92,10 @@ const style = css`
   .btn {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    gap: 8px;
     padding: 10px 18px;
     border-radius: 10px;
     font-size: 14px;
     font-weight: 600;
-    text-decoration: none;
     transition: opacity 0.15s ease, border-color 0.15s ease;
   }
   .btn-primary {
@@ -119,7 +114,7 @@ const style = css`
     border-color: var(--text);
   }
   .agents {
-    margin-top: 24px;
+    margin-top: 22px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -135,8 +130,6 @@ const style = css`
     color: var(--muted);
     font-weight: 500;
   }
-
-  /* Hero terminal preview */
   .terminal {
     border-radius: 16px;
     background: var(--code-bg);
@@ -173,16 +166,15 @@ const style = css`
     color: #ffffff;
     margin-bottom: 12px;
   }
-  .term-prompt {
+  .term-prompt,
+  .term-key {
     color: var(--code-cyan);
+  }
+  .term-prompt {
     margin-right: 6px;
   }
   .term-json {
     margin: 0;
-    color: var(--code-text);
-  }
-  .term-key {
-    color: var(--code-cyan);
   }
   .term-num {
     color: var(--code-emerald);
@@ -200,10 +192,8 @@ const style = css`
     font: 12px var(--mono);
     color: var(--code-emerald);
   }
-
-  /* Sections */
   section.block {
-    padding: 68px 0;
+    padding: 64px 0;
   }
   section.alt {
     background: var(--bg-2);
@@ -216,7 +206,7 @@ const style = css`
     align-items: flex-end;
     justify-content: space-between;
     gap: 16px;
-    margin-bottom: 28px;
+    margin-bottom: 26px;
   }
   .sec-head h2 {
     margin: 0;
@@ -238,7 +228,6 @@ const style = css`
   .sec-link:hover {
     text-decoration: underline;
   }
-
   .grid-2 {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -249,7 +238,6 @@ const style = css`
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
   }
-
   .card {
     background: var(--bg);
     border: 1px solid var(--line);
@@ -266,8 +254,6 @@ const style = css`
     font-size: 14px;
     color: var(--muted);
   }
-
-  /* Benchmarks */
   .bench-top {
     display: flex;
     align-items: flex-start;
@@ -281,8 +267,6 @@ const style = css`
     line-height: 1.35;
   }
   .badge {
-    display: inline-flex;
-    align-items: center;
     padding: 3px 9px;
     border-radius: 999px;
     background: var(--accent-soft);
@@ -326,13 +310,34 @@ const style = css`
     font-size: 12.5px;
     color: var(--subtle);
   }
-
-  /* Start steps */
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-width: 780px;
+  }
+  .step {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+  .step-num {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    background: var(--text);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+  }
   .store-pills {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-top: 14px;
+    margin-top: 12px;
   }
   .store-pill {
     padding: 6px 12px;
@@ -341,7 +346,6 @@ const style = css`
     background: var(--bg-2);
     font-size: 13px;
     font-weight: 600;
-    color: var(--text);
   }
   .store-pill:hover {
     border-color: var(--text);
@@ -359,14 +363,13 @@ const style = css`
     margin-top: 10px;
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 12px;
     font-size: 12.5px;
   }
   .dl-links a {
     color: var(--accent);
     font-weight: 500;
   }
-
   @media (max-width: 900px) {
     .hero .wrap,
     .grid-2,
@@ -380,12 +383,16 @@ const style = css`
 `;
 
 @page<Record<string, never>, ToolsetSummary[]>({
-  title: 'Browser4Agent',
-  meta: () => ({ description: i18n.get('siteDesc') }),
-  load: async () => {
-    const list = await fetchToolsetList();
-    return getFeaturedToolsets(list, 6);
-  },
+  title: () => i18n.get('homeTitle'),
+  meta: () => ({
+    description: i18n.get('siteDesc'),
+    'og:title': `Browser4Agent — ${i18n.get('homeTitle')}`,
+    'og:description': i18n.get('siteDesc'),
+    'og:type': 'website',
+    'og:image': `${SITE_ORIGIN}/icon.png`,
+    'twitter:card': 'summary',
+  }),
+  load: async () => (await fetchToolsetList()).slice(0, 6),
 })
 @adoptedStyle(style)
 export default class HomePage extends GemElement {
@@ -493,13 +500,12 @@ export default class HomePage extends GemElement {
           </div>
           <div class="grid-3">
             ${BENCHMARKS.map((b) => {
-              const max = b.playwright;
-              const b4aPct = Math.max(8, Math.round((b.b4a / max) * 100));
-              const dtPct = Math.round((b.devtools / max) * 100);
+              const b4aPct = Math.max(8, Math.round((b.b4a / b.playwright) * 100));
+              const dtPct = Math.round((b.devtools / b.playwright) * 100);
               return html`
                 <div class="card">
                   <div class="bench-top">
-                    <span class="bench-title">${b.task}</span>
+                    <span class="bench-title">${i18n.get(b.titleKey)}</span>
                     <span class="badge">${b.reduction} ${i18n.get('benchSaved')}</span>
                   </div>
                   <div class="bars">
@@ -525,7 +531,7 @@ export default class HomePage extends GemElement {
                       <div class="bar-track"><div class="bar-fill" style="width:100%"></div></div>
                     </div>
                   </div>
-                  <p class="bench-note">${b.note}</p>
+                  <p class="bench-note">${i18n.get(b.noteKey)}</p>
                 </div>
               `;
             })}
@@ -562,37 +568,46 @@ export default class HomePage extends GemElement {
               <p>${i18n.get('startSub')}</p>
             </div>
           </div>
-          <div class="grid-3">
-            <div class="card">
-              <h3>${i18n.get('step1Title')}</h3>
-              <p>${i18n.get('step1Desc')}</p>
-              <div class="store-pills">
-                ${STORE_LINKS.map(
-                  (s) => html`
-                    <a class="store-pill" href=${s.url} target="_blank" rel="noopener noreferrer">${s.browser} →</a>
-                  `,
-                )}
+          <div class="steps">
+            <div class="card step">
+              <span class="step-num">1</span>
+              <div>
+                <h3>${i18n.get('step1Title')}</h3>
+                <p>${i18n.get('step1Desc')}</p>
+                <div class="store-pills">
+                  ${STORE_LINKS.map(
+                    (s) => html`
+                      <a class="store-pill" href=${s.url} target="_blank" rel="noopener noreferrer">${s.browser} →</a>
+                    `,
+                  )}
+                </div>
               </div>
             </div>
-            <div class="card">
-              <h3>${i18n.get('step2Title')}</h3>
-              <p>${i18n.get('step2Desc')}</p>
-              <app-cmd command="brew install mantou132/tap/browser4agent"></app-cmd>
-              <details class="more">
-                <summary>${i18n.get('step2More')}</summary>
-                <app-cmd command="winget install --id Mantou.Browser4Agent --exact"></app-cmd>
-                <app-cmd command="cargo install browser4agent"></app-cmd>
-                <div class="dl-links">
-                  <a href=${`${DOWNLOAD_URL}/browser4agent-aarch64-apple-darwin.tar.gz`}>macOS arm64</a>
-                  <a href=${`${DOWNLOAD_URL}/browser4agent-x86_64-pc-windows-msvc.zip`}>Windows x64</a>
-                  <a href=${`${DOWNLOAD_URL}/browser4agent-x86_64-unknown-linux-gnu.tar.gz`}>Linux x64</a>
-                </div>
-              </details>
+            <div class="card step">
+              <span class="step-num">2</span>
+              <div>
+                <h3>${i18n.get('step2Title')}</h3>
+                <p>${i18n.get('step2Desc')}</p>
+                <app-cmd command="brew install mantou132/tap/browser4agent"></app-cmd>
+                <details class="more">
+                  <summary>${i18n.get('step2More')}</summary>
+                  <app-cmd command="winget install --id Mantou.Browser4Agent --exact"></app-cmd>
+                  <app-cmd command="cargo install browser4agent"></app-cmd>
+                  <div class="dl-links">
+                    <a href=${`${DOWNLOAD_URL}/browser4agent-aarch64-apple-darwin.tar.gz`}>macOS arm64</a>
+                    <a href=${`${DOWNLOAD_URL}/browser4agent-x86_64-pc-windows-msvc.zip`}>Windows x64</a>
+                    <a href=${`${DOWNLOAD_URL}/browser4agent-x86_64-unknown-linux-gnu.tar.gz`}>Linux x64</a>
+                  </div>
+                </details>
+              </div>
             </div>
-            <div class="card">
-              <h3>${i18n.get('step3Title')}</h3>
-              <p>${i18n.get('step3Desc')}</p>
-              <app-cmd command="browser4agent"></app-cmd>
+            <div class="card step">
+              <span class="step-num">3</span>
+              <div>
+                <h3>${i18n.get('step3Title')}</h3>
+                <p>${i18n.get('step3Desc')}</p>
+                <app-cmd command="browser4agent"></app-cmd>
+              </div>
             </div>
           </div>
         </div>

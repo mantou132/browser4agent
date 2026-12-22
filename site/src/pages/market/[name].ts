@@ -1,5 +1,6 @@
 import { notFound, page } from '@mantou/gemkit';
 import { localizePath } from '$gemkit/i18n';
+import { SITE_ORIGIN } from '../../lib/extension-store';
 import { fetchToolsetDetail, getToolsetApiUrl, type ToolsetDetail } from '../../lib/market';
 
 const style = css`
@@ -187,13 +188,25 @@ const style = css`
 
 @page<{ name: string }, ToolsetDetail>({
   title: ({ data }) => data?.name || 'Toolset',
-  meta: ({ data }) => ({
-    description: data?.description
+  meta: ({ data }) => {
+    const desc = data?.description
       ? `${data.name} for Browser4Agent: ${data.description}`
-      : 'Browser4Agent Page Tools details and source code.',
-  }),
+      : 'Browser4Agent Page Tools details and source code.';
+    return {
+      description: desc,
+      'og:title': `${data?.name || 'Toolset'} | Browser4Agent`,
+      'og:description': desc,
+      'og:type': 'article',
+      'og:image': `${SITE_ORIGIN}/icon.png`,
+    };
+  },
   load: async ({ params }) => {
-    const decoded = decodeURIComponent(params.name);
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(params.name);
+    } catch {
+      notFound();
+    }
     const detail = await fetchToolsetDetail(decoded);
     if (!detail) notFound();
     return detail;

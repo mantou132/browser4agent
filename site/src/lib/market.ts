@@ -1,5 +1,8 @@
 export const MARKET_API = 'https://browser4agent-market.709922234.workers.dev';
 
+const LIST_CACHE_TTL_MS = 60_000;
+const HIDDEN_TOOLSETS = new Set(['Example Page Tools']);
+
 export interface ToolsetAuthor {
   name: string;
   email: string;
@@ -45,26 +48,30 @@ export interface ToolsetDetail {
   tools: ToolDefinition[];
 }
 
+let listCache: { expiresAt: number; data: ToolsetSummary[] } | null = null;
+
 export function getToolsetApiUrl(name: string): string {
   return `${MARKET_API}/api/toolsets/${encodeURIComponent(name)}`;
 }
 
+/** Fetch public toolsets sorted by install count, with a 60s in-memory cache. */
 export async function fetchToolsetList(): Promise<ToolsetSummary[]> {
+  if (listCache && Date.now() < listCache.expiresAt) {
+    return listCache.data;
+  }
   try {
     const res = await fetch(`${MARKET_API}/api/toolsets`);
-    if (!res.ok) return [];
-    const data = (await res.json()) as unknown;
-    return Array.isArray(data) ? (data as ToolsetSummary[]) : [];
+    if (!res.ok) return listCache?.data ?? [];
+    const raw = (await res.json()) as unknown;
+    if (!Array.isArray(raw)) return listCache?.data ?? [];
+    const data = (raw as ToolsetSummary[])
+      .filter((ts) => !HIDDEN_TOOLSETS.has(ts.name))
+      .toSorted((a, b) => b.installCount - a.installCount || a.name.localeCompare(b.name));
+    listCache = { expiresAt: Date.now() + LIST_CACHE_TTL_MS, data };
+    return data;
   } catch {
-    return [];
+    return listCache?.data ?? [];
   }
-}
-
-export function getFeaturedToolsets(list: ToolsetSummary[], limit = 6): ToolsetSummary[] {
-  return list
-    .filter((ts) => ts.name !== 'Example Page Tools')
-    .toSorted((a, b) => b.installCount - a.installCount || b.toolsCount - a.toolsCount)
-    .slice(0, limit);
 }
 
 export async function fetchToolsetDetail(name: string): Promise<ToolsetDetail | null> {
