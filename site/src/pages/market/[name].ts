@@ -1,3 +1,4 @@
+import 'duoyun-ui/elements/code-block';
 import { page } from '@mantou/gemkit';
 import { localizePath } from '$gemkit/i18n';
 import { SITE_ORIGIN } from '../../lib/extension-store';
@@ -142,7 +143,7 @@ export default class ToolsetDetailPage extends GemElement {
                           <summary class="cursor-pointer text-[13px] font-semibold text-zinc-500 hover:text-zinc-900">
                             ${i18n.get('inspectCode')}
                           </summary>
-                          <pre class="mt-2.5 max-h-96 overflow-x-auto rounded-xl bg-[#11131a] p-3.5 font-mono text-xs leading-relaxed text-slate-200"><code>${tool.execute}</code></pre>
+                          <dy-code-block class="mt-2.5 max-h-96 overflow-auto rounded-xl border border-zinc-200 text-xs" codelang="javascript">${tool.execute}</dy-code-block>
                         </details>
                       `
                     : ''
