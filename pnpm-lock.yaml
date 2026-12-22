@@ -81,6 +81,9 @@ importers:
       '@mantou/gemkit':
         specifier: ^0.2.3
         version: 0.2.3(@rsbuild/core@2.3.10(core-js@3.47.0))(@rspack/core@2.3.7(@swc/helpers@0.5.21))(esbuild@0.27.3)(webpack@5.106.2(esbuild@0.27.3))
+      duoyun-ui:
+        specifier: ^2.2.3
+        version: 2.2.3(patch_hash=c3594afe5a41399964b13e4db6d89845d2181c5825576d62e97cf8fe59e0a018)(@mantou/gem@2.3.4)
     devDependencies:
       '@rsbuild/core':
         specifier: ^2.0.15
@@ -2127,7 +2130,7 @@ packages:
     resolution: {integrity: sha1-op2kJbSIBvNHZ6Tvzjlyaa8oQyw=}
 
   internmap@2.0.3:
-    resolution: {integrity: sha1-ZoXyN1XkPFJOJR0py8lySOMGEAk=}
+    resolution: {integrity: sha512-5Hh7Y1wQbvY5ooGgPbDaL5iYLAPzMTUrjMulskHLH6wnv/A+1q5rgEaiuqEjB+oxGXIVZs1FF+R/KPN3ZSQYYg==}
     engines: {node: '>=12'}
 
   is-arrayish@0.2.1:
