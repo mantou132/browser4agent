@@ -6,3 +6,4 @@ pub const SUBSCRIBE_TOOLSET_PATH: &str = "/toolsets/subscribe";
 pub const SCREENCAST_PATH: &str = "/screencast";
 pub const SCREENCAST_INPUT_PATH: &str = "/screencast/input";
 pub const SERVER_NAME: &str = "browser4agent";
+pub const EXTENSION_INSTALL_URL: &str = "https://browser4agent.xianqiao.wang/install";

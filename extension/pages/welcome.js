@@ -1,6 +1,7 @@
 import { Toast } from 'duoyun-ui/elements/toast';
 import { icons } from 'duoyun-ui/lib/icons';
 import { setPageI18n, t } from '../shared/i18n.js';
+import { openExtensionPage } from '../shared/tabs.js';
 
 const REPO_URL = 'https://github.com/mantou132/browser4agent';
 const RELEASES_URL = `${REPO_URL}/releases/latest`;
@@ -22,6 +23,101 @@ const style = css`
 @customElement('agent-welcome-page')
 @adoptedStyle(style)
 class AgentWelcomePageElement extends GemElement {
+  #s = createState({
+    hostStatus: 'disconnected',
+    hostCompatible: true,
+  });
+
+  @mounted()
+  #watchHostStatus = () => {
+    const applyStatus = (res) => {
+      if (!res) return;
+      this.#s({
+        hostStatus: res.status || 'disconnected',
+        hostCompatible: res.compatible !== false,
+      });
+    };
+
+    const checkStatus = () => {
+      chrome.runtime
+        .sendMessage({ type: 'get_host_status' })
+        .then(applyStatus)
+        .catch(() => null);
+    };
+
+    const onMessage = (msg) => {
+      if (msg?.type === 'host_status_changed') applyStatus(msg);
+    };
+
+    const onVisibilityChange = () => {
+      if (!document.hidden && this.#s.hostStatus === 'disconnected') checkStatus();
+    };
+
+    chrome.runtime.onMessage.addListener(onMessage);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    checkStatus();
+    const timer = setInterval(() => {
+      if (!document.hidden && this.#s.hostStatus === 'disconnected') checkStatus();
+    }, 2500);
+
+    return () => {
+      clearInterval(timer);
+      chrome.runtime.onMessage.removeListener(onMessage);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  };
+
+  #renderHostStatus = () => {
+    const connected = this.#s.hostStatus !== 'disconnected';
+    if (connected && !this.#s.hostCompatible) {
+      return html`
+        <section class="flex items-start gap-4 rounded-lg border border-amber-200 bg-amber-50/90 px-6 py-4 shadow-sm">
+          <dy-use class="mt-0.5 shrink-0 text-xl text-amber-600" .element=${icons.info}></dy-use>
+          <div class="min-w-0 flex-1">
+            <strong class="block text-sm font-semibold leading-6 text-amber-950">${t('welcomeHostOutdated')}</strong>
+            <p class="m-0 mt-0.5 text-sm leading-5 text-amber-900/80">${t('welcomeHostOutdatedDesc')}</p>
+          </div>
+        </section>
+      `;
+    }
+
+    if (connected) {
+      return html`
+        <section
+          class="flex flex-col gap-4 rounded-lg border border-emerald-200 bg-emerald-50/90 px-6 py-5 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div class="flex items-start gap-3.5">
+            <span class="grid size-9 shrink-0 place-items-center rounded-full bg-emerald-600 text-white shadow-sm">
+              <dy-use class="text-lg" .element=${icons.check}></dy-use>
+            </span>
+            <div class="min-w-0">
+              <strong class="block text-base font-bold leading-6 text-emerald-950">${t('welcomeHostConnected')}</strong>
+              <p class="m-0 mt-1 text-sm leading-5 text-emerald-900/80">${t('welcomeHostConnectedDesc')}</p>
+            </div>
+          </div>
+          <div class="flex shrink-0 flex-wrap items-center gap-2 sm:pl-4">
+            <dy-button small @click=${() => openExtensionPage('pages/market.html')}>${t('welcomeOpenMarket')}</dy-button>
+            <dy-button small color="cancel" @click=${() => openExtensionPage('options/index.html')}>
+              ${t('welcomeOpenOptions')}
+            </dy-button>
+          </div>
+        </section>
+      `;
+    }
+
+    return html`
+      <section class="flex items-center gap-3.5 rounded-lg border border-border bg-white/90 px-6 py-4 shadow-sm backdrop-blur">
+        <span class="relative flex size-3 shrink-0">
+          <span class="absolute inline-flex size-full animate-ping rounded-full bg-amber-400 opacity-75"></span>
+          <span class="relative inline-flex size-3 rounded-full bg-amber-500"></span>
+        </span>
+        <div class="min-w-0">
+          <strong class="block text-sm font-semibold leading-5 text-highlight">${t('welcomeHostWaiting')}</strong>
+          <p class="m-0 mt-0.5 text-xs leading-5 text-describe">${t('welcomeHostWaitingDesc')}</p>
+        </div>
+      </section>
+    `;
+  };
   // Unsigned binaries trip Gatekeeper/SmartScreen when downloaded directly, so package managers come first.
   #platforms = [
     {
@@ -266,6 +362,8 @@ class AgentWelcomePageElement extends GemElement {
             ${t('welcomeSubtitle')}
           </p>
         </header>
+
+        ${this.#renderHostStatus()}
 
         <section class="overflow-hidden rounded-lg border border-border bg-white/90 shadow-2xl shadow-slate-200/70 backdrop-blur">
           <div class="p-7 sm:p-8">
