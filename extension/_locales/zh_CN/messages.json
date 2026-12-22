@@ -535,20 +535,14 @@
   "welcomeHostWaiting": {
     "message": "等待 Native Host 连接…"
   },
-  "welcomeHostWaitingDesc": {
-    "message": "按下方步骤安装并运行 browser4agent 后，此页面会自动更新为已连接。"
-  },
   "welcomeHostConnected": {
-    "message": "Native Host 已连接，可以开始使用"
-  },
-  "welcomeHostConnectedDesc": {
-    "message": "浏览器已与 Browser4Agent 建立本地连接。现在可以直接在 AI Agent 中使用，或前往市场浏览 Page Tools。"
+    "message": "Native Host 已连接"
   },
   "welcomeHostOutdated": {
-    "message": "Native Host 已连接，但版本过旧"
+    "message": "Native Host 版本过旧，请按下方步骤更新"
   },
-  "welcomeHostOutdatedDesc": {
-    "message": "请更新 browser4agent 以匹配当前扩展版本。"
+  "welcomeSetupSteps": {
+    "message": "查看安装与重装步骤"
   },
   "welcomeOpenMarket": {
     "message": "浏览 Page Tools 市场"

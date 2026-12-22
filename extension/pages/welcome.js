@@ -67,94 +67,82 @@ class AgentWelcomePageElement extends GemElement {
     };
   };
 
-  #renderHostStatus = () => {
+  #renderStatusPill = () => {
     const connected = this.#s.hostStatus !== 'disconnected';
     if (connected && !this.#s.hostCompatible) {
       return html`
-        <section class="flex items-start gap-4 rounded-lg border border-amber-200 bg-amber-50/90 px-6 py-4 shadow-sm">
-          <dy-use class="mt-0.5 shrink-0 text-xl text-amber-600" .element=${icons.info}></dy-use>
-          <div class="min-w-0 flex-1">
-            <strong class="block text-sm font-semibold leading-6 text-amber-950">${t('welcomeHostOutdated')}</strong>
-            <p class="m-0 mt-0.5 text-sm leading-5 text-amber-900/80">${t('welcomeHostOutdatedDesc')}</p>
-          </div>
-        </section>
+        <div
+          class="mt-5 inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3.5 py-1 text-xs font-medium text-amber-800"
+        >
+          <span class="size-2 rounded-full bg-amber-500"></span>
+          <span>${t('welcomeHostOutdated')}</span>
+        </div>
       `;
     }
-
     if (connected) {
       return html`
-        <section
-          class="flex flex-col gap-4 rounded-lg border border-emerald-200 bg-emerald-50/90 px-6 py-5 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+        <div
+          class="mt-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1 text-xs font-medium text-emerald-800"
         >
-          <div class="flex items-start gap-3.5">
-            <span class="grid size-9 shrink-0 place-items-center rounded-full bg-emerald-600 text-white shadow-sm">
-              <dy-use class="text-lg" .element=${icons.check}></dy-use>
-            </span>
-            <div class="min-w-0">
-              <strong class="block text-base font-bold leading-6 text-emerald-950">${t('welcomeHostConnected')}</strong>
-              <p class="m-0 mt-1 text-sm leading-5 text-emerald-900/80">${t('welcomeHostConnectedDesc')}</p>
-            </div>
-          </div>
-          <div class="flex shrink-0 flex-wrap items-center gap-2 sm:pl-4">
-            <dy-button small @click=${() => openExtensionPage('pages/market.html')}>${t('welcomeOpenMarket')}</dy-button>
-            <dy-button small color="cancel" @click=${() => openExtensionPage('options/index.html')}>
-              ${t('welcomeOpenOptions')}
-            </dy-button>
-          </div>
-        </section>
+          <span class="size-2 rounded-full bg-emerald-500"></span>
+          <span>${t('welcomeHostConnected')}</span>
+        </div>
       `;
     }
-
     return html`
-      <section class="flex items-center gap-3.5 rounded-lg border border-border bg-white/90 px-6 py-4 shadow-sm backdrop-blur">
-        <span class="relative flex size-3 shrink-0">
-          <span class="absolute inline-flex size-full animate-ping rounded-full bg-amber-400 opacity-75"></span>
-          <span class="relative inline-flex size-3 rounded-full bg-amber-500"></span>
-        </span>
-        <div class="min-w-0">
-          <strong class="block text-sm font-semibold leading-5 text-highlight">${t('welcomeHostWaiting')}</strong>
-          <p class="m-0 mt-0.5 text-xs leading-5 text-describe">${t('welcomeHostWaitingDesc')}</p>
-        </div>
-      </section>
+      <div
+        class="mt-5 inline-flex items-center gap-2 rounded-full border border-border bg-white/80 px-3.5 py-1 text-xs font-medium text-describe"
+      >
+        <span class="size-2 rounded-full bg-amber-400"></span>
+        <span>${t('welcomeHostWaiting')}</span>
+      </div>
     `;
   };
-  // Unsigned binaries trip Gatekeeper/SmartScreen when downloaded directly, so package managers come first.
-  #platforms = [
-    {
-      name: 'macOS',
-      type: 'macos',
-      platformKey: 'mac',
-      description: t('installWithHomebrew'),
-      command: ['brew install mantou132/tap/browser4agent', 'browser4agent'].join('\n'),
-      downloads: [
-        { label: 'Apple Silicon', url: `${DOWNLOAD_URL}/browser4agent-aarch64-apple-darwin.tar.gz` },
-        { label: 'Intel', url: `${DOWNLOAD_URL}/browser4agent-x86_64-apple-darwin.tar.gz` },
-      ],
-      downloadHint: t('gatekeeperHint'),
-    },
-    {
-      name: 'Windows',
-      type: 'windows',
-      platformKey: 'win',
-      description: t('installWithWinget'),
-      command: ['winget install --id Mantou.Browser4Agent --exact', 'browser4agent'].join('\n'),
-      downloads: [
-        { label: 'x86_64', url: `${DOWNLOAD_URL}/browser4agent-x86_64-pc-windows-msvc.zip` },
-        { label: 'ARM64', url: `${DOWNLOAD_URL}/browser4agent-aarch64-pc-windows-msvc.zip` },
-      ],
-    },
-    {
-      name: 'Linux',
-      type: 'linux',
-      platformKey: 'linux',
-      description: t('installWithHomebrew'),
-      command: ['brew install mantou132/tap/browser4agent', 'browser4agent'].join('\n'),
-      downloads: [
-        { label: 'x86_64', url: `${DOWNLOAD_URL}/browser4agent-x86_64-unknown-linux-gnu.tar.gz` },
-        { label: 'ARM64', url: `${DOWNLOAD_URL}/browser4agent-aarch64-unknown-linux-gnu.tar.gz` },
-      ],
-    },
-  ];
+
+  #renderInstallSteps = () => html`
+    <div class="p-7 sm:p-8">
+      ${this.#renderStepHeader(
+        '1',
+        t('stepDownloadTitle'),
+        html`
+          ${t('stepDownloadDesc')}
+          <a href=${RELEASES_URL} target="_blank" rel="noreferrer" class="text-primary no-underline hover:underline"
+            >${t('allReleases')}</a
+          >
+        `,
+      )}
+      <div class="mt-6 grid gap-4">${this.#visiblePlatforms.map(this.#renderPlatformCard)}</div>
+      <p class="mt-6 flex items-start gap-2 text-sm leading-6 text-describe">
+        <dy-use class="mt-0.5 shrink-0 text-base" .element=${icons.info}></dy-use>
+        <span>${t('nativeHostPrivacy')}</span>
+      </p>
+    </div>
+
+    <div class="h-px bg-border"></div>
+
+    <div class="p-7 sm:p-8">
+      ${this.#renderStepHeader('2', t('stepInstallTitle'), t('stepInstallDesc'))}
+      <div class="mt-6 rounded-lg border border-indigo-200 bg-indigo-50/80 p-6 sm:flex sm:items-start sm:gap-6">
+        <span class="mb-5 grid size-16 shrink-0 place-items-center rounded-lg bg-white text-primary shadow-sm sm:mb-0">
+          ${this.#renderFlowIcon('host')}
+        </span>
+        <div class="min-w-0">
+          <h3 class="m-0 text-lg font-bold leading-6 text-highlight">${t('openOnce')}</h3>
+          <p class="mb-0 mt-2 text-sm leading-6 text-text">${t('openOnceDesc')}</p>
+          <ul class="m-0 mt-4 flex list-none flex-col gap-3 p-0 text-sm leading-6 text-highlight">
+            <li class="flex items-center gap-3">
+              <dy-use class="text-positive" .element=${icons.check}></dy-use>
+              <span>${t('configureNativeHost')}</span>
+            </li>
+            <li class="flex items-center gap-3">
+              <dy-use class="text-positive" .element=${icons.check}></dy-use>
+              <span>${t('configureMcp')}</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  `;
 
   // Unrecognized platforms (e.g. ChromeOS variants) fall back to every option.
   get #visiblePlatforms() {
@@ -361,63 +349,57 @@ class AgentWelcomePageElement extends GemElement {
           <p class="mx-auto mb-0 mt-4 max-w-2xl text-base leading-7 text-describe sm:text-lg">
             ${t('welcomeSubtitle')}
           </p>
+          ${this.#renderStatusPill()}
         </header>
 
-        ${this.#renderHostStatus()}
-
         <section class="overflow-hidden rounded-lg border border-border bg-white/90 shadow-2xl shadow-slate-200/70 backdrop-blur">
-          <div class="p-7 sm:p-8">
-            ${this.#renderStepHeader(
-              '1',
-              t('stepDownloadTitle'),
-              html`
-                ${t('stepDownloadDesc')}
-                <a href=${RELEASES_URL} target="_blank" rel="noreferrer" class="text-primary no-underline hover:underline"
-                  >${t('allReleases')}</a
-                >
-              `,
-            )}
-            <div class="mt-6 grid gap-4">${this.#visiblePlatforms.map(this.#renderPlatformCard)}</div>
-            <p class="mt-6 flex items-start gap-2 text-sm leading-6 text-describe">
-              <dy-use class="mt-0.5 shrink-0 text-base" .element=${icons.info}></dy-use>
-              <span>${t('nativeHostPrivacy')}</span>
-            </p>
-          </div>
-
-          <div class="h-px bg-border"></div>
-
-          <div class="p-7 sm:p-8">
-            ${this.#renderStepHeader('2', t('stepInstallTitle'), t('stepInstallDesc'))}
-            <div class="mt-6 rounded-lg border border-indigo-200 bg-indigo-50/80 p-6 sm:flex sm:items-start sm:gap-6">
-              <span class="mb-5 grid size-16 shrink-0 place-items-center rounded-lg bg-white text-primary shadow-sm sm:mb-0">
-                ${this.#renderFlowIcon('host')}
-              </span>
-              <div class="min-w-0">
-                <h3 class="m-0 text-lg font-bold leading-6 text-highlight">${t('openOnce')}</h3>
-                <p class="mb-0 mt-2 text-sm leading-6 text-text">${t('openOnceDesc')}</p>
-                <ul class="m-0 mt-4 flex list-none flex-col gap-3 p-0 text-sm leading-6 text-highlight">
-                  <li class="flex items-center gap-3">
-                    <dy-use class="text-positive" .element=${icons.check}></dy-use>
-                    <span>${t('configureNativeHost')}</span>
-                  </li>
-                  <li class="flex items-center gap-3">
-                    <dy-use class="text-positive" .element=${icons.check}></dy-use>
-                    <span>${t('configureMcp')}</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
-
-          <div class="h-px bg-border"></div>
-
-          <div class="p-7 sm:p-8">
-            ${this.#renderStepHeader('3', t('stepStartTitle'), t('stepStartDesc'))}
-            <div class="mt-7 pl-0 sm:pl-14">
-              <p class="m-0 text-lg font-bold leading-7 text-primary">${t('readyTitle')}</p>
-              <p class="mb-0 mt-3 text-sm leading-6 text-text">${t('readyDesc')}</p>
-            </div>
-          </div>
+          ${
+            this.#s.hostStatus !== 'disconnected' && this.#s.hostCompatible
+              ? html`
+                  <div class="p-7 sm:p-8">
+                    <div class="flex items-start gap-4">
+                      <span
+                        class="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-600 text-white shadow-sm"
+                      >
+                        <dy-use class="text-xl" .element=${icons.check}></dy-use>
+                      </span>
+                      <div class="min-w-0 flex-1">
+                        <h2 class="m-0 text-xl font-bold leading-7 text-highlight">${t('readyTitle')}</h2>
+                        <p class="mb-0 mt-2 text-sm leading-6 text-text sm:text-base">${t('readyDesc')}</p>
+                        <div class="mt-5 flex flex-wrap items-center gap-2.5">
+                          <dy-button small @click=${() => openExtensionPage('pages/market.html')}>
+                            ${t('welcomeOpenMarket')}
+                          </dy-button>
+                          <dy-button small color="cancel" @click=${() => openExtensionPage('options/index.html')}>
+                            ${t('welcomeOpenOptions')}
+                          </dy-button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="h-px bg-border"></div>
+                  <details>
+                    <summary
+                      class="cursor-pointer select-none px-7 py-4 text-sm font-medium text-describe hover:text-highlight sm:px-8"
+                    >
+                      ${t('welcomeSetupSteps')}
+                    </summary>
+                    <div class="h-px bg-border"></div>
+                    ${this.#renderInstallSteps()}
+                  </details>
+                `
+              : html`
+                  ${this.#renderInstallSteps()}
+                  <div class="h-px bg-border"></div>
+                  <div class="p-7 sm:p-8">
+                    ${this.#renderStepHeader('3', t('stepStartTitle'), t('stepStartDesc'))}
+                    <div class="mt-7 pl-0 sm:pl-14">
+                      <p class="m-0 text-lg font-bold leading-7 text-primary">${t('readyTitle')}</p>
+                      <p class="mb-0 mt-3 text-sm leading-6 text-text">${t('readyDesc')}</p>
+                    </div>
+                  </div>
+                `
+          }
         </section>
 
         <section class="rounded-lg border border-border bg-white/90 p-7 shadow-xl shadow-slate-200/60 sm:p-8">

@@ -533,22 +533,16 @@
     "message": "Error"
   },
   "welcomeHostWaiting": {
-    "message": "Waiting for Native Host connection…"
-  },
-  "welcomeHostWaitingDesc": {
-    "message": "This page updates automatically once you install and run browser4agent below."
+    "message": "Waiting for Native Host…"
   },
   "welcomeHostConnected": {
-    "message": "Native Host connected — ready to use"
-  },
-  "welcomeHostConnectedDesc": {
-    "message": "Your browser is linked locally with Browser4Agent. You can now use it from your AI agent or browse Page Tools."
+    "message": "Native Host connected"
   },
   "welcomeHostOutdated": {
-    "message": "Native Host connected, but version is outdated"
+    "message": "Native Host outdated — please update below"
   },
-  "welcomeHostOutdatedDesc": {
-    "message": "Please update the browser4agent binary to match this extension version."
+  "welcomeSetupSteps": {
+    "message": "Setup & reinstall instructions"
   },
   "welcomeOpenMarket": {
     "message": "Browse Page Tools"
