@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: light;
+  }
+
+  body {
+    @apply bg-white text-zinc-900 antialiased;
+  }
+
+  app-site-nav,
+  app-site-footer,
+  app-cmd,
+  app-toolset-card {
+    display: block;
+  }
+
+  gem-link {
+    color: inherit;
+    text-decoration: none;
+  }
+}
