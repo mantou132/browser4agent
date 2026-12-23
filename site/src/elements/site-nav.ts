@@ -17,16 +17,16 @@ export class AppSiteNavElement extends GemElement {
 
     return html`
       <header class="sticky top-0 z-20 border-b border-zinc-200 bg-white/85 backdrop-blur-md">
-        <nav class="mx-auto flex h-15 w-full max-w-6xl items-center gap-6 px-5">
+        <nav class="mx-auto flex h-14 w-full max-w-6xl items-center gap-2.5 px-4 sm:h-15 sm:gap-6 sm:px-5">
           <gem-link
-            class="inline-flex items-center gap-2.5 text-[15px] font-bold tracking-tight text-zinc-900"
+            class="inline-flex shrink-0 items-center gap-2 text-sm font-bold tracking-tight text-zinc-900 sm:gap-2.5 sm:text-[15px]"
             path="/"
           >
-            <img class="size-7 rounded-lg" src="/icon.png" alt="Browser4Agent" />
+            <img class="size-6 rounded-lg sm:size-7" src="/icon.png" alt="Browser4Agent" />
             <span>Browser4Agent</span>
           </gem-link>
 
-          <div class="ml-auto flex items-center gap-5 text-sm">
+          <div class="ml-auto flex min-w-0 items-center gap-2.5 text-[13px] sm:gap-5 sm:text-sm">
             ${
               isHome
                 ? html`
@@ -61,7 +61,7 @@ export class AppSiteNavElement extends GemElement {
             >
               GitHub
             </a>
-            <div class="inline-flex items-center overflow-hidden rounded-lg border border-zinc-200 text-xs" aria-label="Language">
+            <div class="inline-flex shrink-0 items-center overflow-hidden rounded-lg border border-zinc-200 text-xs" aria-label="Language">
               ${languages.map(
                 (l) => html`
                   <a
@@ -79,7 +79,7 @@ export class AppSiteNavElement extends GemElement {
               )}
             </div>
             <a
-              class="whitespace-nowrap rounded-lg bg-zinc-900 px-3 py-1.5 text-[13px] font-semibold text-white transition hover:bg-zinc-800"
+              class="hidden whitespace-nowrap rounded-lg bg-zinc-900 px-3 py-1.5 text-[13px] font-semibold text-white transition hover:bg-zinc-800 sm:inline-flex"
               href=${localizePath(lang, '/install')}
             >
               ${i18n.get('navInstall')}

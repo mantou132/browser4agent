@@ -8,7 +8,7 @@ export class AppSiteFooterElement extends GemElement {
     const lang = i18n.currentLanguage;
     return html`
       <footer class="border-t border-zinc-200 bg-white">
-        <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-7 text-[13px] text-zinc-500">
+        <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-7 text-[13px] text-zinc-500 sm:px-5">
           <span>Browser4Agent · ${i18n.get('footerNote')}</span>
           <div class="flex flex-wrap gap-5">
             <gem-link class="transition hover:text-zinc-900" path="/market">${i18n.get('navMarket')}</gem-link>

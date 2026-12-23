@@ -33,7 +33,7 @@ export default class MarketPage extends GemElement {
     return html`
       <div class="flex min-h-screen flex-col">
         <app-site-nav></app-site-nav>
-        <main class="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-5 pt-11 pb-18">
+        <main class="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 pt-8 pb-14 sm:gap-6 sm:px-5 sm:pt-11 sm:pb-18">
           <div class="flex flex-wrap items-end justify-between gap-4">
             <div>
               <h1 class="mb-1.5 text-3xl font-extrabold tracking-tight text-zinc-900 md:text-4xl">

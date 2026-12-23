@@ -17,7 +17,7 @@ export class AppCmdElement extends GemElement {
   @template()
   #content = () => html`
     <div class="mt-2.5 flex items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 font-mono text-[13px]">
-      <code class="flex-1 overflow-x-auto whitespace-nowrap text-zinc-900">
+      <code class="min-w-0 flex-1 overflow-x-auto whitespace-nowrap text-zinc-900">
         <span class="mr-1.5 font-bold text-teal-700">$</span>${this.command}
       </code>
       <button
