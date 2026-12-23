@@ -1,5 +1,6 @@
 import { t } from './i18n.js';
 import { marketApi } from './market-api.js';
+import { toMarketFetchUrl } from './market-origin.js';
 
 function serializeTool(t) {
   if (!t || typeof t !== 'object') throw new Error('Invalid tool object');
@@ -68,7 +69,7 @@ export async function loadToolsetContent(content, filename = 'toolset.json') {
 }
 
 export async function loadToolset(url) {
-  const res = await fetch(url, { credentials: 'omit' });
+  const res = await fetch(toMarketFetchUrl(url), { credentials: 'omit' });
   if (!res.ok) throw new Error(t('toolsetLoadFailed', res.status));
 
   const contentType = res.headers.get('content-type') || '';
@@ -79,7 +80,10 @@ export async function loadToolset(url) {
 }
 
 export async function installToolset(url) {
-  const res = await fetch(`${url.replace(/\/$/, '')}/install`, { method: 'POST', credentials: 'omit' });
+  const res = await fetch(`${toMarketFetchUrl(url).replace(/\/$/, '')}/install`, {
+    method: 'POST',
+    credentials: 'omit',
+  });
   if (!res.ok) throw new Error(t('toolsetLoadFailed', res.status));
   return parseToolsetData(await res.json(), new URL(url).hostname);
 }

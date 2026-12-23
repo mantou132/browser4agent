@@ -53,6 +53,7 @@
 - `extension/shared/rpc.js`：对称双工 RPC 对端（`call` / `handle` / `notify`），用于 Native Host 链路
 - `extension/shared/devtools-tracker.js`：追踪开着 DevTools 的 tab（devtools 页经 `devtools-alive` 端口上报，断开即关闭），`read_tab` 结果据此标注 `devtoolsOpen`
 - `extension/shared/storage-keys.js`：扩展全部 `chrome.storage.local` 键的集中注册表；显式列出旧工具键与带功能前缀/schema 版本的新键，并检查重复 value，禁止在功能模块中散落裸字符串键
+- `extension/shared/market-origin.js`：市场 API 域名与已知历史域名列表；工具集 ID 计算前统一归一到固定的旧 `workers.dev` 字符串（`toMarketIdUrl`），请求前统一改写为当前域名（`toMarketFetchUrl`），换域名只需追加列表、无需迁移本地数据
 - `extension/shared/tool-store.js`：工具集、工具启用状态和收藏状态的共享 Store，并负责与 `chrome.storage.local` 双向同步
 - `extension/tools.js`：MCP 工具实现（`executeTabTool` 通过 ISOLATED-world `b4a-keep-alive` 桥向页面工具注入 `{ keepAlive }` 回调，配合 `src/peer.rs` 的 idle-timeout 续期支持长耗时页面工具）
 - `extension/sandbox-globals.js`：execute_script_in_background 沙箱的全局安装函数（经 Function.toString() 注入 QuickJS，必须保持自包含，且在 extension.config.mjs 中排除 swc 转译）：`chrome`/`browser`/`debuggerEvents` 统一经单一 `__invoke` 桥、定时器（主函数返回即丢弃未触发的）、console 捕获（随结果以 `logs` 返回）、queueMicrotask、基础 URL/URLSearchParams

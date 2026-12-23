@@ -1,4 +1,4 @@
-export const MARKET_API = 'https://browser4agent-market.709922234.workers.dev';
+export const MARKET_API = 'https://browser4agent-market.xianqiao.wang';
 
 const LIST_CACHE_TTL_MS = 60_000;
 const HIDDEN_TOOLSETS = new Set(['Example Page Tools']);

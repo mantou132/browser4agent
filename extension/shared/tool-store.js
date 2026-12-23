@@ -1,6 +1,7 @@
 import { createStore } from '@mantou/gem/lib/store';
 import { installToolset, loadToolset, loadToolsetContent } from './loader.js';
-import { MARKET_API, marketApi } from './market-api.js';
+import { marketApi } from './market-api.js';
+import { MARKET_API } from './market-origin.js';
 import { localStorageKeys } from './storage-keys.js';
 import { getToolsetId, isToolEnabled as isToolEnabledFromState, isToolsetLiked, toolKey } from './toolsets.js';
 

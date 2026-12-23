@@ -1,11 +1,12 @@
 import { fnv1a } from 'duoyun-ui/lib/encode';
+import { toMarketIdUrl } from './market-origin.js';
 
 export function toolKey(toolsetId, toolName) {
   return `${toolsetId}.${toolName}`;
 }
 
 export function getToolsetId(url) {
-  return String(fnv1a(url));
+  return String(fnv1a(toMarketIdUrl(url)));
 }
 
 export function isToolEnabled(toolStates, toolsetId, toolName) {

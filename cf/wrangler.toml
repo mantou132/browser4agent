@@ -1,6 +1,11 @@
 name = "browser4agent-market"
 main = "index.js"
 compatibility_date = "2025-04-01"
+workers_dev = true
+
+routes = [
+  { pattern = "browser4agent-market.xianqiao.wang", custom_domain = true }
+]
 
 [[kv_namespaces]]
 binding = "MARKET_KV"
