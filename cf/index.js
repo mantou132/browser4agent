@@ -24,6 +24,7 @@ import { parseToolsetJs, ValidationError } from 'toolset-parser';
 const route = (method, pathname, handler) => ({ method, pattern: new URLPattern({ pathname }), handler });
 
 const readToolset = async (env, name) => {
+  if (isReservedName(name)) return null;
   const raw = await env.MARKET_KV.get(name, 'json');
   return (
     raw && {
@@ -64,13 +65,60 @@ const serializeSummary = (toolset) => {
 };
 
 const KV_METADATA_LIMIT = 1024;
+const INDEX_KEY = '_index';
 const encoder = new TextEncoder();
+
+const isReservedName = (name) => name === INDEX_KEY;
 
 const putToolset = (env, stored) => {
   const summary = serializeSummary(stored);
   const options =
     encoder.encode(JSON.stringify(summary)).byteLength <= KV_METADATA_LIMIT ? { metadata: summary } : undefined;
   return env.MARKET_KV.put(stored.name, JSON.stringify(stored), options);
+};
+
+// Build the single `_index` KV key from all toolset entries (only needed once
+// on cold migration or if `_index` is missing).
+const rebuildIndex = async (env) => {
+  const { keys } = await env.MARKET_KV.list();
+  const toolsets = (
+    await Promise.all(
+      keys
+        .filter(({ name }) => !isReservedName(name))
+        .map(async ({ name, metadata }) => {
+          if (metadata && typeof metadata === 'object' && 'name' in metadata && Array.isArray(metadata.hosts)) {
+            return metadata;
+          }
+          const t = await readToolset(env, name);
+          return t ? serializeSummary(t) : null;
+        }),
+    )
+  ).filter(Boolean);
+  await env.MARKET_KV.put(INDEX_KEY, JSON.stringify(toolsets));
+  return toolsets;
+};
+
+const readIndex = async (env) => {
+  const cached = await env.MARKET_KV.get(INDEX_KEY, 'json');
+  if (Array.isArray(cached)) return cached;
+  return rebuildIndex(env);
+};
+
+const upsertIndexEntry = async (env, stored) => {
+  const summary = serializeSummary(stored);
+  const existing = await env.MARKET_KV.get(INDEX_KEY, 'json');
+  const list = Array.isArray(existing)
+    ? [...existing.filter((item) => item?.name !== summary.name), summary]
+    : await rebuildIndex(env);
+  await env.MARKET_KV.put(INDEX_KEY, JSON.stringify(list));
+  listCache = null;
+};
+
+const removeIndexEntry = async (env, name) => {
+  const existing = await env.MARKET_KV.get(INDEX_KEY, 'json');
+  const list = Array.isArray(existing) ? existing.filter((item) => item?.name !== name) : await rebuildIndex(env);
+  await env.MARKET_KV.put(INDEX_KEY, JSON.stringify(list));
+  listCache = null;
 };
 
 const sha256Hex = async (text) => {
@@ -85,24 +133,15 @@ const auth = (handler) => async (req, env, params) => {
   return handler(hash, req, env, params);
 };
 
-// Per-isolate list cache: KV free plan allows only 1000 list ops/day, and the
-// Cache API is a no-op on *.workers.dev.
+// Per-isolate cache in front of the single `_index` KV key to reduce KV reads
+// (the Cache API is a no-op on `*.workers.dev`).
 const LIST_CACHE_TTL = 60_000;
 let listCache = null;
 
 const router = [
   route('GET', '/api/toolsets', async (_req, env) => {
     if (listCache && listCache.expires > Date.now()) return Response.json(listCache.toolsets);
-    const { keys } = await env.MARKET_KV.list();
-    const toolsets = (
-      await Promise.all(
-        keys.map(async ({ name, metadata }) => {
-          if (metadata && typeof metadata === 'object' && 'name' in metadata) return metadata;
-          const t = await readToolset(env, name);
-          return t ? serializeSummary(t) : null;
-        }),
-      )
-    ).filter(Boolean);
+    const toolsets = await readIndex(env);
     listCache = { toolsets, expires: Date.now() + LIST_CACHE_TTL };
     return Response.json(toolsets);
   }),
@@ -112,13 +151,15 @@ const router = [
     '/api/toolsets',
     auth(async (hash, req, env) => {
       const input = sanitizeInput(await req.json());
-      if (!input.name) return Response.json({ error: 'name is required' }, { status: 400 });
+      if (!input.name || isReservedName(input.name)) {
+        return Response.json({ error: 'invalid toolset name' }, { status: 400 });
+      }
       if (await env.MARKET_KV.get(input.name)) {
         return Response.json({ error: 'toolset already exists' }, { status: 409 });
       }
       const stored = { ...input, installCount: 0, likeCount: 0, ownerHash: hash };
       await putToolset(env, stored);
-      listCache = null;
+      await upsertIndexEntry(env, stored);
       return Response.json(serialize(stored), { status: 201 });
     }),
   ),
@@ -143,6 +184,7 @@ const router = [
       if (!existing) return Response.json({ error: 'not found' }, { status: 404 });
       const stored = { ...existing, likeCount: existing.likeCount + 1 };
       await putToolset(env, stored);
+      await upsertIndexEntry(env, stored).catch((err) => console.error('Failed to update _index on like', name, err));
       return Response.json({ likeCount: stored.likeCount });
     }),
   ),
@@ -156,6 +198,7 @@ const router = [
       if (!existing) return Response.json({ error: 'not found' }, { status: 404 });
       const stored = { ...existing, likeCount: Math.max(0, existing.likeCount - 1) };
       await putToolset(env, stored);
+      await upsertIndexEntry(env, stored).catch((err) => console.error('Failed to update _index on unlike', name, err));
       return Response.json({ likeCount: stored.likeCount });
     }),
   ),
@@ -173,6 +216,7 @@ const router = [
     const stored = { ...existing, installCount: existing.installCount + 1 };
     try {
       await putToolset(env, stored);
+      await upsertIndexEntry(env, stored);
     } catch (err) {
       // KV write quota / per-key rate limit must not block installs; the count is best-effort.
       console.error('Failed to bump installCount', name, err);
@@ -201,7 +245,7 @@ const router = [
         ownerHash: hash,
       };
       await putToolset(env, stored);
-      listCache = null;
+      await upsertIndexEntry(env, stored);
       return Response.json(serialize(stored), { status: 201 });
     }),
   ),
@@ -217,7 +261,7 @@ const router = [
         return Response.json({ error: 'forbidden' }, { status: 403 });
       }
       await env.MARKET_KV.delete(name);
-      listCache = null;
+      await removeIndexEntry(env, name);
       return Response.json({ deleted: true });
     }),
   ),
