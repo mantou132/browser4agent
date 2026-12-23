@@ -17,8 +17,7 @@ use std::{
     ffi::OsString,
     net::{SocketAddr, TcpStream},
     process::{Command, Stdio},
-    thread,
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 use anyhow::Result;
@@ -135,8 +134,8 @@ fn run_setup(choice: Option<SetupChoice>) -> Result<()> {
             println!("Skipped MCP settings and Skills.");
         }
     }
-    if env::var_os("CI").is_none() {
-        if wait_for_extension_connection(Duration::from_millis(3500)) {
+    if !matches!(choice, SetupChoice::Skip) && env::var_os("CI").is_none() {
+        if is_extension_connected() {
             println!("\nBrowser extension is connected.");
         } else {
             println!(
@@ -149,23 +148,11 @@ fn run_setup(choice: Option<SetupChoice>) -> Result<()> {
     Ok(())
 }
 
-fn wait_for_extension_connection(timeout: Duration) -> bool {
+fn is_extension_connected() -> bool {
     let Ok(addr) = constant::BIND_ADDRESS.parse::<SocketAddr>() else {
         return false;
     };
-    let deadline = Instant::now() + timeout;
-    loop {
-        if TcpStream::connect_timeout(&addr, Duration::from_millis(250)).is_ok() {
-            return true;
-        }
-        let Some(remaining) = deadline.checked_duration_since(Instant::now()) else {
-            return false;
-        };
-        if remaining.is_zero() {
-            return false;
-        }
-        thread::sleep(remaining.min(Duration::from_millis(250)));
-    }
+    TcpStream::connect_timeout(&addr, Duration::from_millis(300)).is_ok()
 }
 
 fn open_in_browser(url: &str) {

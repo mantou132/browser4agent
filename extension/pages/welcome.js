@@ -49,21 +49,19 @@ class AgentWelcomePageElement extends GemElement {
       if (msg?.type === 'host_status_changed') applyStatus(msg);
     };
 
-    const onVisibilityChange = () => {
+    const onFocusOrVisible = () => {
       if (!document.hidden && this.#s.hostStatus === 'disconnected') checkStatus();
     };
 
     chrome.runtime.onMessage.addListener(onMessage);
-    document.addEventListener('visibilitychange', onVisibilityChange);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    window.addEventListener('focus', onFocusOrVisible);
     checkStatus();
-    const timer = setInterval(() => {
-      if (!document.hidden && this.#s.hostStatus === 'disconnected') checkStatus();
-    }, 2500);
 
     return () => {
-      clearInterval(timer);
       chrome.runtime.onMessage.removeListener(onMessage);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+      window.removeEventListener('focus', onFocusOrVisible);
     };
   };
 
