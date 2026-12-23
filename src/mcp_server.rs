@@ -14,7 +14,7 @@ use rmcp::{
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::{page_store, peer::Peer};
+use crate::{market_index::MarketIndex, page_store, peer::Peer};
 
 /// Tools that only work on a Chromium engine (they need `chrome.debugger`);
 /// hidden from tools/list unless the extension reports `debuggerAvailable`.
@@ -29,7 +29,7 @@ const MAX_TOTAL_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 /// integrations teach agents the same shortest-path routing rules.
 pub(crate) const TOOL_ROUTING_WORKFLOW: &str = r#"1. Prefer a dedicated tool (`read_active_tab`, `read_tab`, `get_cookies`, `get_errors`, `get_local_storage`, `screenshot_tab`, etc.) over either script tool.
 2. Resolve the target without redundant reads: for the current page use `read_active_tab` directly; with a reliable tab ID use it directly and call `read_tab` only when page content or page-tool discovery is needed; otherwise use `list_tabs` to find it. When the user points to the current tab or a specific tab, use that tab directly. For read-only tasks on a page, site, or URL, reuse a matching tab from `list_tabs` and open one only when none matches. For tasks that interact with or change a page, open a new tab unless the user indicated to use the already-open one. Prefer text reads over `screenshot_tab`; screenshot only when visual layout or rendering matters.
-3. For page actions, inspect `tools` from `read_active_tab` / `read_tab`. Each `tools[]` item exposes `toolsetId`, `name`, and `inputSchema`; pass `toolsetId` as `toolset_id`, `name` as `tool_name`, and build `args` from `inputSchema`. When `list_tabs` already shows matching `tools` for a tab (or when you only need tool schemas without page HTML), pass `tools_only: true` to `read_tab` / `read_active_tab` to skip DOM serialization. Prefer `execute_tab_tool` when a matching tool exists; otherwise use `execute_script`. When a read or tool call returns `contentFile` / `resultFile` instead of inline data, search or read that file instead of calling the tool again.
+3. For page actions, inspect `tools` from `read_active_tab` / `read_tab`. Each `tools[]` item exposes `toolsetId`, `name`, and `inputSchema`; pass `toolsetId` as `toolset_id`, `name` as `tool_name`, and build `args` from `inputSchema`. When `list_tabs` already shows matching `tools` for a tab (or when you only need tool schemas without page HTML), pass `tools_only: true` to `read_tab` / `read_active_tab` to skip DOM serialization. Prefer `execute_tab_tool` when a matching tool exists; otherwise use `execute_script`. When a read returns `availableMarketToolsets`, surface the matching toolset and its `inspectUrl` for the user to review and ask for confirmation before subscribing; once confirmed, run `subscribeCommand` (e.g. `browser4agent --subscribe-toolset "<Name>"`) and re-call `read_tab` / `read_active_tab` with `tools_only: true` to use the new tools immediately (in MCP-only clients without shell access, direct the user to subscribe via `inspectUrl` or run `subscribeCommand` manually). When a read or tool call returns `contentFile` / `resultFile` instead of inline data, search or read that file instead of calling the tool again.
 4. Reuse the discovered tab and page-tool metadata while the same document remains loaded. Read again after navigation or when a tool is no longer available. If a snapshot looks like an unrendered app shell (common right after opening or navigating a single-page app), wait briefly and read again. Minimize round trips and output: combine consecutive steps on the same document into one script call, and make scripts filter in place and return only the fields you need, not whole pages, element lists, or raw event logs.
 5. Use `execute_script_in_background` only for one-shot browser-level operations such as tabs, windows, and downloads. It does not access page DOM, support event-listener callbacks, or keep work alive after the function returns.
 6. Use Chromium-only CDP tools only when dedicated tools and page/background scripts cannot provide the required lower-level data, such as network response bodies or protocol diagnostics. Complete follow-up CDP commands before `debugger_detach`.
@@ -225,15 +225,17 @@ pub struct DebuggerSendCommandParams {
 pub struct BrowserMcpServer {
     peer: Peer,
     caps: SharedCapabilities,
+    market: MarketIndex,
     tool_router: ToolRouter<BrowserMcpServer>,
 }
 
 #[tool_router]
 impl BrowserMcpServer {
-    pub fn new(peer: Peer, caps: SharedCapabilities) -> Self {
+    pub fn new(peer: Peer, caps: SharedCapabilities, market: MarketIndex) -> Self {
         Self {
             peer,
             caps,
+            market,
             tool_router: Self::tool_router(),
         }
     }
@@ -550,8 +552,14 @@ impl BrowserMcpServer {
         inline: bool,
     ) -> Result<CallToolResult, McpError> {
         crate::screencast::wake_display_briefly();
+        self.market.maybe_refresh();
         match self.request_extension(method, params).await {
             Ok(mut resp) => {
+                if let Some(hints) = self.market.hints_for_read(&resp)
+                    && let Some(obj) = resp.as_object_mut()
+                {
+                    obj.insert("availableMarketToolsets".into(), Value::Array(hints));
+                }
                 if let Err(e) = page_store::offload_content(&mut resp, inline) {
                     tracing::warn!("Failed to save page content: {e}");
                 }
@@ -665,6 +673,8 @@ mod tests {
         assert!(TOOL_ROUTING_WORKFLOW.contains("before `debugger_detach`"));
         assert!(TOOL_ROUTING_WORKFLOW.contains("reusable page tool"));
         assert!(TOOL_ROUTING_WORKFLOW.contains("browser4agent-toolsets"));
+        assert!(TOOL_ROUTING_WORKFLOW.contains("availableMarketToolsets"));
+        assert!(TOOL_ROUTING_WORKFLOW.contains("--subscribe-toolset"));
     }
 
     #[test]

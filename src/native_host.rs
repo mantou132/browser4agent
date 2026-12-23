@@ -28,6 +28,7 @@ use crate::{
         SUBSCRIBE_TOOLSET_PATH, YIELD_PATH,
     },
     logger,
+    market_index::MarketIndex,
     mcp_server::{BrowserMcpServer, Capabilities, SharedCapabilities},
     native_messaging::read_native_message,
     peer::Peer,
@@ -61,6 +62,7 @@ struct HostController {
     peer: Peer,
     caps: SharedCapabilities,
     screencast: ScreencastHub,
+    market: MarketIndex,
     state: Arc<Mutex<HostState>>,
 }
 
@@ -76,6 +78,7 @@ impl HostController {
             peer,
             caps,
             screencast,
+            market: MarketIndex::load_default(),
             state: Arc::new(Mutex::new(HostState {
                 next_id: 0,
                 active: None,
@@ -147,7 +150,8 @@ impl HostController {
     }
 
     fn build_router(&self) -> axum::Router {
-        let server = BrowserMcpServer::new(self.peer.clone(), self.caps.clone());
+        let server =
+            BrowserMcpServer::new(self.peer.clone(), self.caps.clone(), self.market.clone());
         let service = StreamableHttpService::new(
             move || Ok(server.clone()),
             LocalSessionManager::default().into(),
@@ -467,6 +471,9 @@ pub async fn run() -> Result<()> {
         if active { "active" } else { "standby" },
         max_tabs
     );
+    if active {
+        controller.market.maybe_refresh();
+    }
 
     // Auto-failover: if the active browser exits, a standby host claims the port
     // only after observing it free on two consecutive ticks so a restarting

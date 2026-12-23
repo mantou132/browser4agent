@@ -7,3 +7,5 @@ pub const SCREENCAST_PATH: &str = "/screencast";
 pub const SCREENCAST_INPUT_PATH: &str = "/screencast/input";
 pub const SERVER_NAME: &str = "browser4agent";
 pub const EXTENSION_INSTALL_URL: &str = "https://browser4agent.xianqiao.wang/install";
+pub const MARKET_API_BASE_URL: &str = "https://browser4agent-market.xianqiao.wang";
+pub const MARKET_INSPECT_BASE_URL: &str = "https://browser4agent.xianqiao.wang/market";
