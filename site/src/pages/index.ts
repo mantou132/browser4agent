@@ -61,17 +61,17 @@ export default class HomePage extends GemElement {
     return html`
       <app-site-nav></app-site-nav>
 
-      <section class="border-b border-zinc-200 bg-[radial-gradient(60%_80%_at_80%_0%,rgb(15_118_110/0.06),transparent_70%)] py-12 md:py-18">
-        <div class="mx-auto grid w-full max-w-6xl items-center gap-11 px-5 lg:grid-cols-[1.1fr_0.9fr]">
-          <div>
+      <section class="border-b border-zinc-200 bg-[radial-gradient(60%_80%_at_80%_0%,rgb(15_118_110/0.06),transparent_70%)] py-9 sm:py-12 md:py-18">
+        <div class="mx-auto grid w-full max-w-6xl items-center gap-8 px-4 sm:px-5 lg:grid-cols-[1.1fr_0.9fr] lg:gap-11">
+          <div class="min-w-0">
             <span class="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-xs font-medium text-zinc-600">
               <span class="size-1.5 rounded-full bg-teal-700"></span>
               ${i18n.get('heroEyebrow')}
             </span>
-            <h1 class="mt-4.5 mb-4 text-4xl font-extrabold leading-[1.08] tracking-tight text-zinc-900 md:text-5xl">
+            <h1 class="mt-4 mb-3.5 text-3xl font-extrabold leading-[1.1] tracking-tight text-zinc-900 sm:mt-4.5 sm:mb-4 sm:text-4xl md:text-5xl">
               ${i18n.get('heroTitle')}
             </h1>
-            <p class="mb-6 max-w-xl text-[17px] leading-relaxed text-zinc-500">${i18n.get('heroSub')}</p>
+            <p class="mb-5 max-w-xl text-[15px] leading-relaxed text-zinc-500 sm:mb-6 sm:text-[17px]">${i18n.get('heroSub')}</p>
             <div class="flex flex-wrap gap-2.5">
               <a
                 class="inline-flex items-center rounded-xl bg-zinc-900 px-4.5 py-2.5 text-sm font-semibold text-white transition hover:bg-zinc-800"
@@ -104,7 +104,7 @@ export default class HomePage extends GemElement {
           </div>
 
           <div
-            class="overflow-hidden rounded-2xl border border-slate-800 bg-[#11131a] text-slate-200 shadow-2xl shadow-slate-900/25"
+            class="min-w-0 overflow-hidden rounded-2xl border border-slate-800 bg-[#11131a] text-slate-200 shadow-2xl shadow-slate-900/25"
             aria-label="Page Tool structured output example"
           >
             <div class="flex items-center justify-between border-b border-slate-800 px-3.5 py-2.5 font-mono text-xs text-slate-400">
@@ -115,7 +115,7 @@ export default class HomePage extends GemElement {
               </span>
               <span>127.0.0.1:39271/mcp</span>
             </div>
-            <div class="overflow-x-auto px-4.5 py-4 font-mono text-[12.5px] leading-relaxed">
+            <div class="overflow-x-auto px-3.5 py-3.5 font-mono text-xs leading-relaxed sm:px-4.5 sm:py-4 sm:text-[12.5px]">
               <div class="mb-3 text-white">
                 <span class="mr-1.5 text-cyan-400">$</span>browser4agent --tool execute_tab_tool --name get_thread
               </div>
@@ -135,8 +135,8 @@ export default class HomePage extends GemElement {
         </div>
       </section>
 
-      <section id="features" class="py-16">
-        <div class="mx-auto w-full max-w-6xl px-5">
+      <section id="features" class="py-11 sm:py-16">
+        <div class="mx-auto w-full max-w-6xl px-4 sm:px-5">
           <div class="mb-7">
             <h2 class="text-2xl font-bold tracking-tight text-zinc-900 md:text-3xl">${i18n.get('featuresTitle')}</h2>
             <p class="mt-1.5 text-[15px] text-zinc-500">${i18n.get('featuresSub')}</p>
@@ -154,8 +154,8 @@ export default class HomePage extends GemElement {
         </div>
       </section>
 
-      <section id="benchmarks" class="border-y border-zinc-200 bg-zinc-50 py-16">
-        <div class="mx-auto w-full max-w-6xl px-5">
+      <section id="benchmarks" class="border-y border-zinc-200 bg-zinc-50 py-11 sm:py-16">
+        <div class="mx-auto w-full max-w-6xl px-4 sm:px-5">
           <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
             <div>
               <h2 class="text-2xl font-bold tracking-tight text-zinc-900 md:text-3xl">${i18n.get('benchTitle')}</h2>
@@ -222,8 +222,8 @@ export default class HomePage extends GemElement {
       ${
         featured.length > 0
           ? html`
-              <section class="py-16">
-                <div class="mx-auto w-full max-w-6xl px-5">
+              <section class="py-11 sm:py-16">
+                <div class="mx-auto w-full max-w-6xl px-4 sm:px-5">
                   <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
                     <div>
                       <h2 class="text-2xl font-bold tracking-tight text-zinc-900 md:text-3xl">${i18n.get('featuredTitle')}</h2>
@@ -245,14 +245,14 @@ export default class HomePage extends GemElement {
           : ''
       }
 
-      <section id="start" class="border-t border-zinc-200 bg-zinc-50 py-16">
-        <div class="mx-auto w-full max-w-6xl px-5">
+      <section id="start" class="border-t border-zinc-200 bg-zinc-50 py-11 sm:py-16">
+        <div class="mx-auto w-full max-w-6xl px-4 sm:px-5">
           <div class="mb-7">
             <h2 class="text-2xl font-bold tracking-tight text-zinc-900 md:text-3xl">${i18n.get('startTitle')}</h2>
             <p class="mt-1.5 text-[15px] text-zinc-500">${i18n.get('startSub')}</p>
           </div>
           <div class="flex max-w-3xl flex-col gap-3.5">
-            <div class="grid grid-cols-[2rem_minmax(0,1fr)] items-start gap-4 rounded-2xl border border-zinc-200 bg-white p-5.5">
+            <div class="grid grid-cols-[2rem_minmax(0,1fr)] items-start gap-3.5 rounded-2xl border border-zinc-200 bg-white p-4 sm:gap-4 sm:p-5.5">
               <span class="grid size-8 place-items-center rounded-full bg-zinc-900 text-xs font-bold text-white">1</span>
               <div>
                 <h3 class="mb-1.5 text-base font-bold text-zinc-900">${i18n.get('step1Title')}</h3>
@@ -274,7 +274,7 @@ export default class HomePage extends GemElement {
               </div>
             </div>
 
-            <div class="grid grid-cols-[2rem_minmax(0,1fr)] items-start gap-4 rounded-2xl border border-zinc-200 bg-white p-5.5">
+            <div class="grid grid-cols-[2rem_minmax(0,1fr)] items-start gap-3.5 rounded-2xl border border-zinc-200 bg-white p-4 sm:gap-4 sm:p-5.5">
               <span class="grid size-8 place-items-center rounded-full bg-zinc-900 text-xs font-bold text-white">2</span>
               <div>
                 <h3 class="mb-1.5 text-base font-bold text-zinc-900">${i18n.get('step2Title')}</h3>
@@ -293,7 +293,7 @@ export default class HomePage extends GemElement {
               </div>
             </div>
 
-            <div class="grid grid-cols-[2rem_minmax(0,1fr)] items-start gap-4 rounded-2xl border border-zinc-200 bg-white p-5.5">
+            <div class="grid grid-cols-[2rem_minmax(0,1fr)] items-start gap-3.5 rounded-2xl border border-zinc-200 bg-white p-4 sm:gap-4 sm:p-5.5">
               <span class="grid size-8 place-items-center rounded-full bg-zinc-900 text-xs font-bold text-white">3</span>
               <div>
                 <h3 class="mb-1.5 text-base font-bold text-zinc-900">${i18n.get('step3Title')}</h3>

@@ -70,17 +70,17 @@ export default class ToolsetDetailPage extends GemElement {
     return html`
       <div class="flex min-h-screen flex-col">
         <app-site-nav></app-site-nav>
-        <main class="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-5 pt-9 pb-18">
+        <main class="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-5 px-4 pt-7 pb-14 sm:gap-6 sm:px-5 sm:pt-9 sm:pb-18">
           <gem-link class="text-[13.5px] font-semibold text-teal-700 hover:underline" path="/market">
             ← ${i18n.get('backToMarket')}
           </gem-link>
 
-          <section class="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-6.5">
-            <div class="flex flex-wrap items-center gap-4">
-              <span class="grid size-14 shrink-0 place-items-center rounded-2xl border border-zinc-200 bg-zinc-50 text-3xl">
+          <section class="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-6.5">
+            <div class="flex items-start gap-3.5 sm:items-center sm:gap-4">
+              <span class="grid size-12 shrink-0 place-items-center rounded-2xl border border-zinc-200 bg-zinc-50 text-2xl sm:size-14 sm:text-3xl">
                 ${ts.icon || '📦'}
               </span>
-              <div>
+              <div class="min-w-0 flex-1">
                 <h1 class="mb-1 text-2xl font-bold tracking-tight text-zinc-900 md:text-3xl">${ts.name}</h1>
                 <div class="flex flex-wrap gap-3 text-[13px] text-zinc-400">
                   ${extractSites(tools).map((site) => html`<span class="font-mono text-zinc-500">${site}</span>`)}
@@ -122,11 +122,11 @@ export default class ToolsetDetailPage extends GemElement {
             const props = tool.inputSchema?.properties ? Object.entries(tool.inputSchema.properties) : [];
             const requiredSet = new Set(tool.inputSchema?.required ?? []);
             return html`
-              <article class="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-5">
-                <div class="font-mono text-[15px] font-bold text-teal-800">${tool.name}</div>
+              <article class="flex min-w-0 flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
+                <div class="break-words font-mono text-[15px] font-bold text-teal-800">${tool.name}</div>
                 ${
                   tool.pattern
-                    ? html`<span class="w-fit rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 font-mono text-xs text-zinc-500">
+                    ? html`<span class="w-fit max-w-full break-all rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 font-mono text-xs text-zinc-500">
                         ${i18n.get('matchesLabel')}: ${tool.pattern}
                       </span>`
                     : ''
@@ -167,7 +167,7 @@ export default class ToolsetDetailPage extends GemElement {
                           <summary class="cursor-pointer text-[13px] font-semibold text-zinc-500 hover:text-zinc-900">
                             ${i18n.get('inspectCode')}
                           </summary>
-                          <dy-code-block class="mt-2.5 max-h-96 overflow-auto rounded-xl border border-zinc-200 text-xs" codelang="javascript">${tool.execute}</dy-code-block>
+                          <dy-code-block class="mt-2.5 block max-h-96 max-w-full overflow-auto rounded-xl border border-zinc-200 text-xs" codelang="javascript">${tool.execute}</dy-code-block>
                         </details>
                       `
                     : ''

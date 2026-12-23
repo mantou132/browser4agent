@@ -10,7 +10,7 @@ export default class InstallFallbackPage extends GemElement {
   #content = () => html`
     <div class="flex min-h-screen flex-col">
       <app-site-nav></app-site-nav>
-      <main class="mx-auto w-full max-w-3xl flex-1 px-5 py-14">
+      <main class="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-5 sm:py-14">
         <h1 class="mb-2.5 text-3xl font-extrabold tracking-tight text-zinc-900">${i18n.get('installPageTitle')}</h1>
         <p class="mb-7 text-zinc-500">${i18n.get('installPageSub')}</p>
         <div class="mb-6 grid gap-3.5 sm:grid-cols-3">
