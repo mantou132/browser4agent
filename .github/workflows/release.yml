@@ -8,6 +8,34 @@ permissions:
   contents: write
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      rust: ${{ steps.diff.outputs.rust }}
+      extension: ${{ steps.diff.outputs.extension }}
+      cf: ${{ steps.diff.outputs.cf }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect changed packages since previous release tag
+        id: diff
+        run: |
+          prev_tag=$(git describe --tags --abbrev=0 --match 'v*' "${GITHUB_REF_NAME}^" 2>/dev/null || true)
+          if [ -z "$prev_tag" ]; then
+            echo "rust=true" >> "$GITHUB_OUTPUT"
+            echo "extension=true" >> "$GITHUB_OUTPUT"
+            echo "cf=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed=$(git diff --name-only "$prev_tag" "$GITHUB_REF_NAME")
+          echo "Changed files since $prev_tag:"
+          echo "$changed"
+          echo "rust=$(echo "$changed" | grep -qE '^(src/|Cargo\.toml$|Cargo\.lock$)' && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "extension=$(echo "$changed" | grep -qE '^extension/' && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "cf=$(echo "$changed" | grep -qE '^cf/' && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
   build-rust:
     strategy:
       fail-fast: false
@@ -42,6 +70,11 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.target }}
+
+      - name: Sync version from tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: sed -i.bak "s/^version = \".*\"/version = \"${GITHUB_REF_NAME#v}\"/" Cargo.toml && rm -f Cargo.toml.bak
 
       - name: Build
         env:
@@ -90,8 +123,16 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Strip manifest key (Web Store rejects packages containing it)
-        run: jq 'del(.key)' extension/manifest.json > extension/manifest.tmp && mv extension/manifest.tmp extension/manifest.json
+      - name: Sync version and strip manifest key (Web Store rejects packages containing it)
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          jq --arg v "$VERSION" '.version = $v | del(.key)' extension/manifest.json > extension/manifest.tmp
+          mv extension/manifest.tmp extension/manifest.json
+
+      - name: Sync version from tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: sed -i.bak "s/^version = \".*\"/version = \"${GITHUB_REF_NAME#v}\"/" Cargo.toml && rm -f Cargo.toml.bak
 
       - name: Build extension
         run: cd extension && npx extension build --browser chrome,firefox --zip
@@ -112,6 +153,8 @@ jobs:
           path: extension/dist/firefox/*.zip
 
   deploy-worker:
+    needs: [changes]
+    if: needs.changes.outputs.cf == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -149,14 +192,16 @@ jobs:
   # 直接调用而不是依赖 release published 事件：
   # Release 是 GITHUB_TOKEN 发布的，其事件不会触发其它 workflow
   bump-packages:
-    needs: [release]
+    needs: [changes, release]
+    if: needs.changes.outputs.rust == 'true'
     uses: ./.github/workflows/bump-packages.yml
     secrets: inherit
     with:
       tag: ${{ github.ref_name }}
 
   publish-chrome:
-    needs: build-extension
+    needs: [changes, build-extension]
+    if: needs.changes.outputs.extension == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -172,7 +217,8 @@ jobs:
           refresh-token: ${{ secrets.CHROME_REFRESH_TOKEN }}
 
   publish-edge:
-    needs: build-extension
+    needs: [changes, build-extension]
+    if: needs.changes.outputs.extension == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -187,7 +233,8 @@ jobs:
           client-id: ${{ secrets.EDGE_CLIENT_ID }}
 
   publish-firefox:
-    needs: build-extension
+    needs: [changes, build-extension]
+    if: needs.changes.outputs.extension == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
