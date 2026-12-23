@@ -12,6 +12,7 @@ import { executeTabTool, getPageWebmcpTools } from './tools.js';
 
 const WELCOME_URL = chrome.runtime.getURL('pages/welcome.html');
 const MARKET_URL = chrome.runtime.getURL('pages/market.html');
+const SITE_HOST = 'browser4agent.xianqiao.wang';
 
 chrome.runtime.onInstalled.addListener((details) => {
   ensureAuthToken();
@@ -46,6 +47,34 @@ chrome.contextMenus.onClicked.addListener((info) => {
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name === 'devtools-alive') trackDevtoolsPort(port);
 });
+
+// Intercept /install when the extension is already installed: trigger an immediate
+// Native Host reconnect instead of waiting for the reconnect alarm, and focus the welcome page.
+chrome.webNavigation.onBeforeNavigate.addListener(
+  async ({ tabId, frameId }) => {
+    if (frameId !== 0) return;
+    getHostStatus();
+    try {
+      const tabs = await chrome.tabs.query({ url: WELCOME_URL });
+      const existing = tabs.find((tab) => tab.id !== tabId);
+      if (existing?.id != null) {
+        await chrome.tabs.update(existing.id, { active: true });
+        await chrome.windows.update(existing.windowId, { focused: true });
+        await chrome.tabs.remove(tabId);
+      } else {
+        await chrome.tabs.update(tabId, { url: WELCOME_URL });
+      }
+    } catch {
+      // Tab may already be closed.
+    }
+  },
+  {
+    url: [
+      { hostEquals: SITE_HOST, pathEquals: '/install' },
+      { hostEquals: SITE_HOST, pathEquals: '/install/' },
+    ],
+  },
+);
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   switch (msg?.type) {

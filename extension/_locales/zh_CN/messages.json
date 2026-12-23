@@ -531,5 +531,23 @@
   },
   "callStatusError": {
     "message": "失败"
+  },
+  "welcomeHostWaiting": {
+    "message": "等待 Native Host 连接…"
+  },
+  "welcomeHostConnected": {
+    "message": "Native Host 已连接"
+  },
+  "welcomeHostOutdated": {
+    "message": "Native Host 版本过旧，请按下方步骤更新"
+  },
+  "welcomeSetupSteps": {
+    "message": "查看安装与重装步骤"
+  },
+  "welcomeOpenMarket": {
+    "message": "浏览 Page Tools 市场"
+  },
+  "welcomeOpenOptions": {
+    "message": "扩展设置"
   }
 }

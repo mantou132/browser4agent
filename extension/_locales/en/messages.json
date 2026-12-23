@@ -531,5 +531,23 @@
   },
   "callStatusError": {
     "message": "Error"
+  },
+  "welcomeHostWaiting": {
+    "message": "Waiting for Native Host…"
+  },
+  "welcomeHostConnected": {
+    "message": "Native Host connected"
+  },
+  "welcomeHostOutdated": {
+    "message": "Native Host outdated — please update below"
+  },
+  "welcomeSetupSteps": {
+    "message": "Setup & reinstall instructions"
+  },
+  "welcomeOpenMarket": {
+    "message": "Browse Page Tools"
+  },
+  "welcomeOpenOptions": {
+    "message": "Extension Options"
   }
 }

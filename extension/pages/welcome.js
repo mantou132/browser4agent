@@ -1,6 +1,7 @@
 import { Toast } from 'duoyun-ui/elements/toast';
 import { icons } from 'duoyun-ui/lib/icons';
 import { setPageI18n, t } from '../shared/i18n.js';
+import { openExtensionPage } from '../shared/tabs.js';
 
 const REPO_URL = 'https://github.com/mantou132/browser4agent';
 const RELEASES_URL = `${REPO_URL}/releases/latest`;
@@ -22,6 +23,125 @@ const style = css`
 @customElement('agent-welcome-page')
 @adoptedStyle(style)
 class AgentWelcomePageElement extends GemElement {
+  #s = createState({
+    hostStatus: 'disconnected',
+    hostCompatible: true,
+  });
+
+  @mounted()
+  #watchHostStatus = () => {
+    const applyStatus = (res) => {
+      if (!res) return;
+      this.#s({
+        hostStatus: res.status || 'disconnected',
+        hostCompatible: res.compatible !== false,
+      });
+    };
+
+    const checkStatus = () => {
+      chrome.runtime
+        .sendMessage({ type: 'get_host_status' })
+        .then(applyStatus)
+        .catch(() => null);
+    };
+
+    const onMessage = (msg) => {
+      if (msg?.type === 'host_status_changed') applyStatus(msg);
+    };
+
+    const onFocusOrVisible = () => {
+      if (!document.hidden) checkStatus();
+    };
+
+    chrome.runtime.onMessage.addListener(onMessage);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    window.addEventListener('focus', onFocusOrVisible);
+    checkStatus();
+
+    return () => {
+      chrome.runtime.onMessage.removeListener(onMessage);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+      window.removeEventListener('focus', onFocusOrVisible);
+    };
+  };
+
+  #renderStatusPill = () => {
+    const connected = this.#s.hostStatus !== 'disconnected';
+    if (connected && !this.#s.hostCompatible) {
+      return html`
+        <div
+          class="mt-5 inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3.5 py-1 text-xs font-medium text-amber-800"
+        >
+          <span class="size-2 rounded-full bg-amber-500"></span>
+          <span>${t('welcomeHostOutdated')}</span>
+        </div>
+      `;
+    }
+    if (connected) {
+      return html`
+        <div
+          class="mt-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1 text-xs font-medium text-emerald-800"
+        >
+          <span class="size-2 rounded-full bg-emerald-500"></span>
+          <span>${t('welcomeHostConnected')}</span>
+        </div>
+      `;
+    }
+    return html`
+      <div
+        class="mt-5 inline-flex items-center gap-2 rounded-full border border-border bg-white/80 px-3.5 py-1 text-xs font-medium text-describe"
+      >
+        <span class="size-2 rounded-full bg-amber-400"></span>
+        <span>${t('welcomeHostWaiting')}</span>
+      </div>
+    `;
+  };
+
+  #renderInstallSteps = () => html`
+    <div class="p-7 sm:p-8">
+      ${this.#renderStepHeader(
+        '1',
+        t('stepDownloadTitle'),
+        html`
+          ${t('stepDownloadDesc')}
+          <a href=${RELEASES_URL} target="_blank" rel="noreferrer" class="text-primary no-underline hover:underline"
+            >${t('allReleases')}</a
+          >
+        `,
+      )}
+      <div class="mt-6 grid gap-4">${this.#visiblePlatforms.map(this.#renderPlatformCard)}</div>
+      <p class="mt-6 flex items-start gap-2 text-sm leading-6 text-describe">
+        <dy-use class="mt-0.5 shrink-0 text-base" .element=${icons.info}></dy-use>
+        <span>${t('nativeHostPrivacy')}</span>
+      </p>
+    </div>
+
+    <div class="h-px bg-border"></div>
+
+    <div class="p-7 sm:p-8">
+      ${this.#renderStepHeader('2', t('stepInstallTitle'), t('stepInstallDesc'))}
+      <div class="mt-6 rounded-lg border border-indigo-200 bg-indigo-50/80 p-6 sm:flex sm:items-start sm:gap-6">
+        <span class="mb-5 grid size-16 shrink-0 place-items-center rounded-lg bg-white text-primary shadow-sm sm:mb-0">
+          ${this.#renderFlowIcon('host')}
+        </span>
+        <div class="min-w-0">
+          <h3 class="m-0 text-lg font-bold leading-6 text-highlight">${t('openOnce')}</h3>
+          <p class="mb-0 mt-2 text-sm leading-6 text-text">${t('openOnceDesc')}</p>
+          <ul class="m-0 mt-4 flex list-none flex-col gap-3 p-0 text-sm leading-6 text-highlight">
+            <li class="flex items-center gap-3">
+              <dy-use class="text-positive" .element=${icons.check}></dy-use>
+              <span>${t('configureNativeHost')}</span>
+            </li>
+            <li class="flex items-center gap-3">
+              <dy-use class="text-positive" .element=${icons.check}></dy-use>
+              <span>${t('configureMcp')}</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  `;
+
   // Unsigned binaries trip Gatekeeper/SmartScreen when downloaded directly, so package managers come first.
   #platforms = [
     {
@@ -265,61 +385,57 @@ class AgentWelcomePageElement extends GemElement {
           <p class="mx-auto mb-0 mt-4 max-w-2xl text-base leading-7 text-describe sm:text-lg">
             ${t('welcomeSubtitle')}
           </p>
+          ${this.#renderStatusPill()}
         </header>
 
         <section class="overflow-hidden rounded-lg border border-border bg-white/90 shadow-2xl shadow-slate-200/70 backdrop-blur">
-          <div class="p-7 sm:p-8">
-            ${this.#renderStepHeader(
-              '1',
-              t('stepDownloadTitle'),
-              html`
-                ${t('stepDownloadDesc')}
-                <a href=${RELEASES_URL} target="_blank" rel="noreferrer" class="text-primary no-underline hover:underline"
-                  >${t('allReleases')}</a
-                >
-              `,
-            )}
-            <div class="mt-6 grid gap-4">${this.#visiblePlatforms.map(this.#renderPlatformCard)}</div>
-            <p class="mt-6 flex items-start gap-2 text-sm leading-6 text-describe">
-              <dy-use class="mt-0.5 shrink-0 text-base" .element=${icons.info}></dy-use>
-              <span>${t('nativeHostPrivacy')}</span>
-            </p>
-          </div>
-
-          <div class="h-px bg-border"></div>
-
-          <div class="p-7 sm:p-8">
-            ${this.#renderStepHeader('2', t('stepInstallTitle'), t('stepInstallDesc'))}
-            <div class="mt-6 rounded-lg border border-indigo-200 bg-indigo-50/80 p-6 sm:flex sm:items-start sm:gap-6">
-              <span class="mb-5 grid size-16 shrink-0 place-items-center rounded-lg bg-white text-primary shadow-sm sm:mb-0">
-                ${this.#renderFlowIcon('host')}
-              </span>
-              <div class="min-w-0">
-                <h3 class="m-0 text-lg font-bold leading-6 text-highlight">${t('openOnce')}</h3>
-                <p class="mb-0 mt-2 text-sm leading-6 text-text">${t('openOnceDesc')}</p>
-                <ul class="m-0 mt-4 flex list-none flex-col gap-3 p-0 text-sm leading-6 text-highlight">
-                  <li class="flex items-center gap-3">
-                    <dy-use class="text-positive" .element=${icons.check}></dy-use>
-                    <span>${t('configureNativeHost')}</span>
-                  </li>
-                  <li class="flex items-center gap-3">
-                    <dy-use class="text-positive" .element=${icons.check}></dy-use>
-                    <span>${t('configureMcp')}</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
-
-          <div class="h-px bg-border"></div>
-
-          <div class="p-7 sm:p-8">
-            ${this.#renderStepHeader('3', t('stepStartTitle'), t('stepStartDesc'))}
-            <div class="mt-7 pl-0 sm:pl-14">
-              <p class="m-0 text-lg font-bold leading-7 text-primary">${t('readyTitle')}</p>
-              <p class="mb-0 mt-3 text-sm leading-6 text-text">${t('readyDesc')}</p>
-            </div>
-          </div>
+          ${
+            this.#s.hostStatus !== 'disconnected' && this.#s.hostCompatible
+              ? html`
+                  <div class="p-7 sm:p-8">
+                    <div class="flex items-start gap-4">
+                      <span
+                        class="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-600 text-white shadow-sm"
+                      >
+                        <dy-use class="text-xl" .element=${icons.check}></dy-use>
+                      </span>
+                      <div class="min-w-0 flex-1">
+                        <h2 class="m-0 text-xl font-bold leading-7 text-highlight">${t('readyTitle')}</h2>
+                        <p class="mb-0 mt-2 text-sm leading-6 text-text sm:text-base">${t('readyDesc')}</p>
+                        <div class="mt-5 flex flex-wrap items-center gap-2.5">
+                          <dy-button small @click=${() => openExtensionPage('pages/market.html')}>
+                            ${t('welcomeOpenMarket')}
+                          </dy-button>
+                          <dy-button small color="cancel" @click=${() => openExtensionPage('options/index.html')}>
+                            ${t('welcomeOpenOptions')}
+                          </dy-button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="h-px bg-border"></div>
+                  <details>
+                    <summary
+                      class="cursor-pointer select-none px-7 py-4 text-sm font-medium text-describe hover:text-highlight sm:px-8"
+                    >
+                      ${t('welcomeSetupSteps')}
+                    </summary>
+                    <div class="h-px bg-border"></div>
+                    ${this.#renderInstallSteps()}
+                  </details>
+                `
+              : html`
+                  ${this.#renderInstallSteps()}
+                  <div class="h-px bg-border"></div>
+                  <div class="p-7 sm:p-8">
+                    ${this.#renderStepHeader('3', t('stepStartTitle'), t('stepStartDesc'))}
+                    <div class="mt-7 pl-0 sm:pl-14">
+                      <p class="m-0 text-lg font-bold leading-7 text-primary">${t('readyTitle')}</p>
+                      <p class="mb-0 mt-3 text-sm leading-6 text-text">${t('readyDesc')}</p>
+                    </div>
+                  </div>
+                `
+          }
         </section>
 
         <section class="rounded-lg border border-border bg-white/90 p-7 shadow-xl shadow-slate-200/60 sm:p-8">

@@ -12,7 +12,13 @@ mod peer;
 mod screencast;
 mod skill_setup;
 
-use std::{env, ffi::OsString};
+use std::{
+    env,
+    ffi::OsString,
+    net::{SocketAddr, TcpStream},
+    process::{Command, Stdio},
+    time::Duration,
+};
 
 use anyhow::Result;
 use dialoguer::Select;
@@ -128,7 +134,54 @@ fn run_setup(choice: Option<SetupChoice>) -> Result<()> {
             println!("Skipped MCP settings and Skills.");
         }
     }
+    if !matches!(choice, SetupChoice::Skip) && env::var_os("CI").is_none() {
+        if is_extension_connected() {
+            println!("\nBrowser extension is connected.");
+        } else {
+            println!(
+                "\nInstall the browser extension to finish setup: {}",
+                constant::EXTENSION_INSTALL_URL
+            );
+            open_in_browser(constant::EXTENSION_INSTALL_URL);
+        }
+    }
     Ok(())
+}
+
+fn is_extension_connected() -> bool {
+    let Ok(addr) = constant::BIND_ADDRESS.parse::<SocketAddr>() else {
+        return false;
+    };
+    TcpStream::connect_timeout(&addr, Duration::from_millis(300)).is_ok()
+}
+
+fn open_in_browser(url: &str) {
+    #[cfg(target_os = "macos")]
+    let mut cmd = {
+        let mut c = Command::new("open");
+        c.arg(url);
+        c
+    };
+
+    #[cfg(target_os = "windows")]
+    let mut cmd = {
+        let mut c = Command::new("cmd");
+        c.args(["/C", "start", "", url]);
+        c
+    };
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let mut cmd = {
+        let mut c = Command::new("xdg-open");
+        c.arg(url);
+        c
+    };
+
+    let _ = cmd
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn();
 }
 
 #[tokio::main]
