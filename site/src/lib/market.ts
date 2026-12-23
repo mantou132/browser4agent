@@ -16,6 +16,7 @@ export interface ToolsetSummary {
   installCount: number;
   likeCount: number;
   toolsCount: number;
+  hosts: string[];
 }
 
 export interface ToolDefinition {
