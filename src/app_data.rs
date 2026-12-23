@@ -32,3 +32,8 @@ pub fn page_dir() -> Result<PathBuf> {
         .with_context(|| format!("failed to create page directory: {}", dir.display()))?;
     Ok(dir)
 }
+
+/// Cached lightweight Market toolset index for local hostname matching.
+pub fn market_index_path() -> Result<PathBuf> {
+    Ok(root_dir()?.join("market-index.json"))
+}

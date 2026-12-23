@@ -105,7 +105,7 @@ async function readTabInternal(tabId, { toolsOnly = false } = {}) {
   const tab = await ensureTabLoaded(tabId);
   const tools = await getTabTools(tabId);
   if (toolsOnly) {
-    return { tab, result: withDevtoolsFlag({ tabId, tools }, tabId) };
+    return { tab, result: withDevtoolsFlag({ tabId, url: tab.url, tools }, tabId) };
   }
   const results = await chrome.scripting.executeScript({
     target: { tabId },
@@ -113,7 +113,7 @@ async function readTabInternal(tabId, { toolsOnly = false } = {}) {
     world: 'MAIN',
   });
   const content = scriptResult(results) || '';
-  return { tab, result: withDevtoolsFlag({ tabId, tools, content }, tabId) };
+  return { tab, result: withDevtoolsFlag({ tabId, url: tab.url, tools, content }, tabId) };
 }
 
 export async function readTab(tabId, { toolsOnly = false } = {}) {

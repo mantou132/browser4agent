@@ -2,6 +2,7 @@ mod app_data;
 mod cli;
 mod constant;
 mod logger;
+mod market_index;
 mod mcp_server;
 mod mcp_setup;
 mod native_host;

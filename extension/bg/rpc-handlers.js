@@ -1,5 +1,6 @@
 import { debuggerDetach, debuggerSendCommand } from '../debugger.js';
 import { assertTabAllowed, recordToolCall } from '../shared/access-control.js';
+import { MARKET_API } from '../shared/market-origin.js';
 import { installLocalToolset, subscribeToolset } from '../shared/tool-store.js';
 import {
   executeScript,
@@ -121,4 +122,11 @@ export function registerRpcHandlers(peer) {
   });
   peer.handle('install_local_toolset', (p) => installLocalToolset(p.content, p.filename));
   peer.handle('subscribe_toolset', (p) => subscribeToolset(p.source));
+  peer.handle('fetch_market_index', async () => {
+    const res = await fetch(`${MARKET_API}/api/toolsets`);
+    if (!res.ok) throw new Error(`Market index fetch failed: ${res.status}`);
+    const data = await res.json();
+    if (!Array.isArray(data)) throw new Error('Invalid market index response');
+    return data;
+  });
 }
