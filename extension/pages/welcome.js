@@ -50,7 +50,7 @@ class AgentWelcomePageElement extends GemElement {
     };
 
     const onFocusOrVisible = () => {
-      if (!document.hidden && this.#s.hostStatus === 'disconnected') checkStatus();
+      if (!document.hidden) checkStatus();
     };
 
     chrome.runtime.onMessage.addListener(onMessage);
@@ -141,6 +141,44 @@ class AgentWelcomePageElement extends GemElement {
       </div>
     </div>
   `;
+
+  // Unsigned binaries trip Gatekeeper/SmartScreen when downloaded directly, so package managers come first.
+  #platforms = [
+    {
+      name: 'macOS',
+      type: 'macos',
+      platformKey: 'mac',
+      description: t('installWithHomebrew'),
+      command: ['brew install mantou132/tap/browser4agent', 'browser4agent'].join('\n'),
+      downloads: [
+        { label: 'Apple Silicon', url: `${DOWNLOAD_URL}/browser4agent-aarch64-apple-darwin.tar.gz` },
+        { label: 'Intel', url: `${DOWNLOAD_URL}/browser4agent-x86_64-apple-darwin.tar.gz` },
+      ],
+      downloadHint: t('gatekeeperHint'),
+    },
+    {
+      name: 'Windows',
+      type: 'windows',
+      platformKey: 'win',
+      description: t('installWithWinget'),
+      command: ['winget install --id Mantou.Browser4Agent --exact', 'browser4agent'].join('\n'),
+      downloads: [
+        { label: 'x86_64', url: `${DOWNLOAD_URL}/browser4agent-x86_64-pc-windows-msvc.zip` },
+        { label: 'ARM64', url: `${DOWNLOAD_URL}/browser4agent-aarch64-pc-windows-msvc.zip` },
+      ],
+    },
+    {
+      name: 'Linux',
+      type: 'linux',
+      platformKey: 'linux',
+      description: t('installWithHomebrew'),
+      command: ['brew install mantou132/tap/browser4agent', 'browser4agent'].join('\n'),
+      downloads: [
+        { label: 'x86_64', url: `${DOWNLOAD_URL}/browser4agent-x86_64-unknown-linux-gnu.tar.gz` },
+        { label: 'ARM64', url: `${DOWNLOAD_URL}/browser4agent-aarch64-unknown-linux-gnu.tar.gz` },
+      ],
+    },
+  ];
 
   // Unrecognized platforms (e.g. ChromeOS variants) fall back to every option.
   get #visiblePlatforms() {
