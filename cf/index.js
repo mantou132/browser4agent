@@ -9,7 +9,7 @@
  *   description  string
  *   icon         string             emoji 或 URL
  *   author       { name, email }    展示用，不参与鉴权，可任意修改
- *   tools        Tool[]             工具数组；列表接口返回 toolsCount 替代它
+ *   tools        Tool[]             工具数组；列表接口返回 toolsCount 和 hosts 替代它
  *   installCount number             /install 自增，PUT 不覆盖
  *   likeCount    number             /like POST 自增、DELETE 自减（>=0）
  *   ownerHash    string             创建者 token 的 SHA-256 hex；服务端内部字段，
@@ -48,9 +48,19 @@ const sanitizeInput = (input = {}) => ({
 });
 
 const serialize = ({ ownerHash: _ownerHash, ...rest } = {}) => rest;
+const PATTERN_HOST_RE = /^[a-z*{}?+-]+:\/\/(?:[^/@]*@)?([^/?#:]+)/i;
+const extractHosts = (tools) =>
+  [
+    ...new Set(
+      tools
+        .map((t) => PATTERN_HOST_RE.exec(typeof t?.pattern === 'string' ? t.pattern.trim() : '')?.[1]?.toLowerCase())
+        .filter((h) => h && /[a-z0-9]/.test(h)),
+    ),
+  ].sort();
+
 const serializeSummary = (toolset) => {
   const { tools, ...rest } = serialize(toolset);
-  return { ...rest, toolsCount: tools.length };
+  return { ...rest, toolsCount: tools.length, hosts: extractHosts(tools) };
 };
 
 const KV_METADATA_LIMIT = 1024;
