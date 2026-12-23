@@ -472,7 +472,7 @@ pub async fn run() -> Result<()> {
         max_tabs
     );
     if active {
-        controller.market.maybe_refresh(peer.clone());
+        controller.market.maybe_refresh();
     }
 
     // Auto-failover: if the active browser exits, a standby host claims the port

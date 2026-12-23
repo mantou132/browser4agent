@@ -12,8 +12,7 @@ use serde_json::{Value, json};
 
 use crate::{
     app_data,
-    constant::{MARKET_INSPECT_BASE_URL, SERVER_NAME},
-    peer::Peer,
+    constant::{MARKET_API_BASE_URL, MARKET_INSPECT_BASE_URL, SERVER_NAME},
 };
 
 const INDEX_TTL_SECS: u64 = 24 * 60 * 60;
@@ -51,8 +50,8 @@ struct MarketIndexState {
 /// Locally cached Market index for zero-leakage hostname matching.
 ///
 /// Tab URLs never leave the machine: the full lightweight index is refreshed
-/// at most once per 24h via the extension's `fetch_market_index` RPC and
-/// matched strictly in memory against the tab's hostname.
+/// at most once per 24h by the Native Host and matched strictly in memory
+/// against the tab's hostname.
 #[derive(Clone)]
 pub struct MarketIndex {
     cache_path: Option<PathBuf>,
@@ -86,7 +85,7 @@ impl MarketIndex {
 
     /// Trigger a non-blocking background refresh when the local cache is
     /// missing or older than 24 hours.
-    pub fn maybe_refresh(&self, peer: Peer) {
+    pub fn maybe_refresh(&self) {
         let now_secs = unix_now_secs();
         let now_instant = Instant::now();
         {
@@ -112,22 +111,8 @@ impl MarketIndex {
 
         let index = self.clone();
         tokio::spawn(async move {
-            let result = peer
-                .call_with_idle_timeout(
-                    "fetch_market_index",
-                    json!({}),
-                    FETCH_TIMEOUT,
-                    FETCH_TIMEOUT,
-                )
-                .await;
-            match result {
-                Ok(value) => match parse_market_toolsets(value) {
-                    Ok(toolsets) => index.store_refreshed(toolsets),
-                    Err(err) => {
-                        tracing::debug!("Failed to parse market index: {err}");
-                        index.finish_refresh_failed();
-                    }
-                },
+            match fetch_market_toolsets().await {
+                Ok(toolsets) => index.store_refreshed(toolsets),
                 Err(err) => {
                     tracing::debug!("Failed to refresh market index: {err}");
                     index.finish_refresh_failed();
@@ -248,6 +233,18 @@ fn write_cache_file(
     let tmp = path.with_extension("json.tmp");
     fs::write(&tmp, serde_json::to_vec(&payload)?)?;
     fs::rename(&tmp, path)
+}
+
+async fn fetch_market_toolsets() -> anyhow::Result<Vec<MarketToolset>> {
+    let client = reqwest::Client::builder().timeout(FETCH_TIMEOUT).build()?;
+    let value = client
+        .get(format!("{MARKET_API_BASE_URL}/api/toolsets"))
+        .send()
+        .await?
+        .error_for_status()?
+        .json::<Value>()
+        .await?;
+    Ok(parse_market_toolsets(value)?)
 }
 
 fn parse_market_toolsets(value: Value) -> Result<Vec<MarketToolset>, serde_json::Error> {

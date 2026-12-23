@@ -552,7 +552,7 @@ impl BrowserMcpServer {
         inline: bool,
     ) -> Result<CallToolResult, McpError> {
         crate::screencast::wake_display_briefly();
-        self.market.maybe_refresh(self.peer.clone());
+        self.market.maybe_refresh();
         match self.request_extension(method, params).await {
             Ok(mut resp) => {
                 if let Some(hints) = self.market.hints_for_read(&resp)
