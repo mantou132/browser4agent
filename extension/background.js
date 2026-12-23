@@ -12,6 +12,7 @@ import { executeTabTool, getPageWebmcpTools } from './tools.js';
 
 const WELCOME_URL = chrome.runtime.getURL('pages/welcome.html');
 const MARKET_URL = chrome.runtime.getURL('pages/market.html');
+const SITE_HOST = 'browser4agent.xianqiao.wang';
 
 chrome.runtime.onInstalled.addListener((details) => {
   ensureAuthToken();
@@ -69,8 +70,8 @@ chrome.webNavigation.onBeforeNavigate.addListener(
   },
   {
     url: [
-      { hostEquals: 'browser4agent.xianqiao.wang', pathEquals: '/install' },
-      { hostEquals: 'browser4agent.xianqiao.wang', pathEquals: '/install/' },
+      { hostEquals: SITE_HOST, pathEquals: '/install' },
+      { hostEquals: SITE_HOST, pathEquals: '/install/' },
     ],
   },
 );
