@@ -161,14 +161,12 @@ export default class HomePage extends GemElement {
               <h2 class="text-2xl font-bold tracking-tight text-zinc-900 md:text-3xl">${i18n.get('benchTitle')}</h2>
               <p class="mt-1.5 text-[15px] text-zinc-500">${i18n.get('benchSub')}</p>
             </div>
-            <a
+            <gem-link
               class="whitespace-nowrap text-sm font-semibold text-teal-700 hover:underline"
-              href=${`${REPO_URL}/blob/main/docs/benchmarks.md`}
-              target="_blank"
-              rel="noopener noreferrer"
+              path="/compare"
             >
               ${i18n.get('benchFullLink')} →
-            </a>
+            </gem-link>
           </div>
           <div class="grid gap-4 lg:grid-cols-3">
             ${BENCHMARKS.map((b) => {

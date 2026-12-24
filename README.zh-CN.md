@@ -15,7 +15,7 @@
 
 ## 为什么选择 browser4agent
 
-- **页面工具，像油猴脚本一样共享。** 针对具体网站的工具直接返回干净的结构化数据。在约 700 条评论的 Hacker News 讨论页上，`get_thread` 只用约 8.4 万 token 返回全部 719 条带层级深度的评论（对比 Playwright MCP 约 39 万、Chrome DevTools MCP 约 20.2 万）；在 1 小时 YouTube 演讲页上，`get_transcript` 1 秒返回全部 1,162 行带时间戳的字幕（[对比测试](./docs/benchmarks.md)，英文）。
+- **页面工具，像油猴脚本一样共享。** 针对具体网站的工具直接返回干净的结构化数据。在约 700 条评论的 Hacker News 讨论页上，`get_thread` 只用约 8.4 万 token 返回全部 719 条带层级深度的评论（对比 Playwright MCP 约 39 万、Chrome DevTools MCP 约 20.2 万）；在 1 小时 YouTube 演讲页上，`get_transcript` 1 秒返回全部 1,162 行带时间戳的字幕（[对比测试](./docs/comparison.md#verified-token-benchmarks)，英文）。
 - **不挑 Agent，不挑浏览器。** 支持 MCP 的直接接入，不支持的通过命令行 Skill 接入；支持 Chrome、Edge、Firefox，不被厂商绑定，也不用换独立 AI 浏览器。
 - **你真实的、已登录的浏览器。** Agent 直接在你的标签页里、用你的登录状态工作，不用在无头浏览器里重新登录。
 - **为前端开发者打造。** 页面错误、Cookie、localStorage、截图，以及 Chrome DevTools Protocol，可获取网络响应体、做底层调试（[实战案例](./docs/cases.zh-CN.md)）。

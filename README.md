@@ -15,7 +15,7 @@
 
 ## Why browser4agent
 
-- **Page tools, shared like userscripts.** Site-specific tools return clean, structured data instead of making an agent parse huge pages. On a ~700-comment Hacker News thread, `get_thread` returns all 719 comments with reply depth in ~84k tokens — vs ~390k for Playwright MCP and ~202k for Chrome DevTools MCP; on a 60-minute YouTube talk, `get_transcript` returns all 1,162 timestamped lines in about a second ([benchmarks](./docs/benchmarks.md)).
+- **Page tools, shared like userscripts.** Site-specific tools return clean, structured data instead of making an agent parse huge pages. On a ~700-comment Hacker News thread, `get_thread` returns all 719 comments with reply depth in ~84k tokens — vs ~390k for Playwright MCP and ~202k for Chrome DevTools MCP; on a 60-minute YouTube talk, `get_transcript` returns all 1,162 timestamped lines in about a second ([benchmarks](./docs/comparison.md#verified-token-benchmarks)).
 - **Any agent, any browser.** Works with MCP clients out of the box and via the CLI Skill for agents without MCP; supports Chrome, Edge and Firefox with no vendor lock-in or separate AI browser.
 - **Your real, logged-in browser.** Agents work directly in your open tabs and existing sessions — no re-authenticating in a headless browser.
 - **Built for web developers.** Inspect page errors, cookies, localStorage and screenshots, with Chrome DevTools Protocol access for network bodies and low-level debugging ([case studies](./docs/cases.md)).

@@ -17,6 +17,7 @@ export async function GET() {
 
   for (const lang of languages) {
     urls.push(`${SITE_ORIGIN}${localizePath(lang, '/')}`);
+    urls.push(`${SITE_ORIGIN}${localizePath(lang, '/compare')}`);
     urls.push(`${SITE_ORIGIN}${localizePath(lang, '/market')}`);
     for (const ts of toolsets) {
       urls.push(`${SITE_ORIGIN}${localizePath(lang, `/market/${encodeURIComponent(ts.name)}`)}`);

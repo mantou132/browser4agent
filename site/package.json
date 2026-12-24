@@ -12,7 +12,8 @@
   "dependencies": {
     "@mantou/gem": "^2.3.4",
     "@mantou/gemkit": "^0.2.3",
-    "duoyun-ui": "^2.2.3"
+    "duoyun-ui": "^2.2.3",
+    "marked": "^18.4.4"
   },
   "devDependencies": {
     "@rsbuild/core": "^2.0.15",
