@@ -1,5 +1,4 @@
 import { REPO_URL } from '../lib/extension-store';
-import { htmlTemplate } from '../lib/html';
 
 const proseStyle = css`
   .prose h1 {

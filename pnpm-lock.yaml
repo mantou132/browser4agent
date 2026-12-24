@@ -5,6 +5,9 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
+  '@mantou/gemkit@0.2.3':
+    hash: 7e319c9564f772132b02af939c1a60c8f9bed6d1f52878b3f9723463ffdc0b4d
+    path: patches/@mantou__gemkit@0.2.3.patch
   duoyun-ui:
     hash: c3594afe5a41399964b13e4db6d89845d2181c5825576d62e97cf8fe59e0a018
     path: patches/duoyun-ui.patch
@@ -80,7 +83,7 @@ importers:
         version: 2.3.4
       '@mantou/gemkit':
         specifier: ^0.2.3
-        version: 0.2.3(@rsbuild/core@2.3.10(core-js@3.47.0))(@rspack/core@2.3.7(@swc/helpers@0.5.21))(esbuild@0.27.3)(webpack@5.106.2(esbuild@0.27.3))
+        version: 0.2.3(patch_hash=7e319c9564f772132b02af939c1a60c8f9bed6d1f52878b3f9723463ffdc0b4d)(@rsbuild/core@2.3.10(core-js@3.47.0))(@rspack/core@2.3.7(@swc/helpers@0.5.21))(esbuild@0.27.3)(webpack@5.106.2(esbuild@0.27.3))
       duoyun-ui:
         specifier: ^2.2.3
         version: 2.2.3(patch_hash=c3594afe5a41399964b13e4db6d89845d2181c5825576d62e97cf8fe59e0a018)(@mantou/gem@2.3.4)
@@ -3831,7 +3834,7 @@ snapshots:
 
   '@mantou/gem@2.3.4': {}
 
-  '@mantou/gemkit@0.2.3(@rsbuild/core@2.3.10(core-js@3.47.0))(@rspack/core@2.3.7(@swc/helpers@0.5.21))(esbuild@0.27.3)(webpack@5.106.2(esbuild@0.27.3))':
+  '@mantou/gemkit@0.2.3(patch_hash=7e319c9564f772132b02af939c1a60c8f9bed6d1f52878b3f9723463ffdc0b4d)(@rsbuild/core@2.3.10(core-js@3.47.0))(@rspack/core@2.3.7(@swc/helpers@0.5.21))(esbuild@0.27.3)(webpack@5.106.2(esbuild@0.27.3))':
     dependencies:
       '@hono/node-server': 1.19.20(hono@4.13.27)
       '@mantou/gem': 2.3.4

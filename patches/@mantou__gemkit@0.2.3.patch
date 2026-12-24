@@ -1,0 +1,482 @@
+diff --git a/dist/plugin.js b/dist/plugin.js
+index 0219a5015877de53b85d793b79482d3406920a38..54d05996ae8543aaa325d4e84255612a5df87817 100644
+--- a/dist/plugin.js
++++ b/dist/plugin.js
+@@ -1,4 +1,4 @@
+-// src/plugin/index.ts
++// ../../patch-gemkit-b4a/src/plugin/index.ts
+ import fs5 from "node:fs";
+ import path8 from "node:path";
+ import { fileURLToPath as fileURLToPath2 } from "node:url";
+@@ -7,12 +7,12 @@ import { createRsbuild, loadConfig, logger } from "@rsbuild/core";
+ import { generateAutoImportDts } from "unplugin-gem";
+ import unpluginGem from "unplugin-gem/rspack";
+ 
+-// src/adapters/cloudflare/index.ts
++// ../../patch-gemkit-b4a/src/adapters/cloudflare/index.ts
+ import fs2 from "node:fs";
+ import { createRequire } from "node:module";
+ import path2 from "node:path";
+ 
+-// src/plugin/adapter.ts
++// ../../patch-gemkit-b4a/src/plugin/adapter.ts
+ import fs from "node:fs";
+ import path from "node:path";
+ var writeFile = (file, content) => {
+@@ -21,7 +21,7 @@ var writeFile = (file, content) => {
+ };
+ var importPath = (from, file) => JSON.stringify(path.relative(from, file));
+ 
+-// src/adapters/cloudflare/index.ts
++// ../../patch-gemkit-b4a/src/adapters/cloudflare/index.ts
+ function cloudflare() {
+   return {
+     name: "cloudflare",
+@@ -48,7 +48,7 @@ export default ${handler};
+   };
+ }
+ 
+-// src/adapters/netlify/index.ts
++// ../../patch-gemkit-b4a/src/adapters/netlify/index.ts
+ import { createRequire as createRequire2 } from "node:module";
+ import path3 from "node:path";
+ function netlify() {
+@@ -71,7 +71,7 @@ export const config = { path: '/*', preferStatic: true };
+   };
+ }
+ 
+-// src/adapters/vercel/index.ts
++// ../../patch-gemkit-b4a/src/adapters/vercel/index.ts
+ import fs3 from "node:fs";
+ import { createRequire as createRequire3 } from "node:module";
+ import path4 from "node:path";
+@@ -110,7 +110,7 @@ function vercel() {
+   };
+ }
+ 
+-// src/constants.ts
++// ../../patch-gemkit-b4a/src/constants.ts
+ var DATA_FILE = "__data.json";
+ var ELEMENTS_FILE = "__elements.json";
+ var ELEMENT_PATH = "/__gemkit_element";
+@@ -126,7 +126,7 @@ function trimTrailingSlash(path9) {
+ }
+ var escapeHtml = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
+ 
+-// src/handler.ts
++// ../../patch-gemkit-b4a/src/handler.ts
+ import path5 from "node:path";
+ var isDataRequest = (pathname) => pathname.endsWith(`/${DATA_FILE}`) || pathname.endsWith(`/${ELEMENTS_FILE}`);
+ var isQueryRequest = ({ pathname, search }) => !!search && (isDataRequest(pathname) || !path5.extname(pathname));
+@@ -261,7 +261,7 @@ function createFetchHandler(renderer, template, { readStatic, isrStore, cdnCache
+   return Object.assign(handler, { isEndpoint: (pathname) => !!renderer.matchEndpoint(pathname) });
+ }
+ 
+-// src/node.ts
++// ../../patch-gemkit-b4a/src/node.ts
+ import { mkdir, readdir, readFile, rename, rm, stat, writeFile as writeFile2 } from "node:fs/promises";
+ import { createRequire as createRequire4 } from "node:module";
+ import path6 from "node:path";
+@@ -384,7 +384,32 @@ async function precompress(dir) {
+   );
+ }
+ 
+-// src/plugin/codegen.ts
++// ../../patch-gemkit-b4a/src/sitemap.ts
++var escapeXml = (value) => escapeHtml(value).replaceAll(">", "&gt;").replaceAll("'", "&apos;");
++function formatSitemap(entries) {
++  const seen = /* @__PURE__ */ new Set();
++  const rows = [];
++  for (const item of entries) {
++    const entry = typeof item === "string" ? { url: item } : item;
++    if (seen.has(entry.url)) continue;
++    seen.add(entry.url);
++    const parts = [`<loc>${escapeXml(entry.url)}</loc>`];
++    if (entry.lastmod !== void 0) {
++      const lastmod = entry.lastmod instanceof Date ? entry.lastmod.toISOString() : entry.lastmod;
++      parts.push(`<lastmod>${escapeXml(lastmod)}</lastmod>`);
++    }
++    if (entry.changefreq) parts.push(`<changefreq>${escapeXml(entry.changefreq)}</changefreq>`);
++    if (entry.priority !== void 0) parts.push(`<priority>${entry.priority}</priority>`);
++    rows.push(`  <url>${parts.join("")}</url>`);
++  }
++  return `<?xml version="1.0" encoding="UTF-8"?>
++<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
++${rows.join("\n")}
++</urlset>
++`;
++}
++
++// ../../patch-gemkit-b4a/src/plugin/codegen.ts
+ import fs4 from "node:fs";
+ import path7 from "node:path";
+ import { fileURLToPath } from "node:url";
+@@ -714,6 +739,7 @@ function generateEntries(genDir, srcDir, config, { serverRoutes, endpoints, spa
+     // 整个应用都不在服务端渲染时 `src/app.ts` 也只在客户端执行
+     app: !spa && app,
+     titleOptions,
++    site: config.site,
+     appServer: findApp("app.server"),
+     serverModules: serverRoutes.map(({ tag, server }) => ({ tag, path: importPath2(server) })),
+     endpoints: endpoints.map(({ pattern, rest, file }) => ({ pattern, rest, path: importPath2(file) }))
+@@ -772,7 +798,7 @@ function generate(rootPath, config) {
+   return { spa: routes.spa, clientRoutes: routes.clientRoutes, warnings };
+ }
+ 
+-// src/plugin/index.ts
++// ../../patch-gemkit-b4a/src/plugin/index.ts
+ var packageDir = fileURLToPath2(new URL("..", import.meta.url));
+ var PRERENDER_CONCURRENCY = 8;
+ var WRANGLER_FILES = ["wrangler.json", "wrangler.jsonc", "wrangler.toml"];
+@@ -822,7 +848,8 @@ var AUTO_IMPORT_MEMBERS = {
+     "endpoint",
+     "action",
+     "revalidatePath",
+-    "getRequestEvent"
++    "getRequestEvent",
++    "htmlTemplate"
+   ],
+   "$gemkit/i18n": ["i18n"],
+   "$gemkit/api": ["apis"]
+@@ -858,10 +885,12 @@ async function writeFallbackPages(distDir, spa, clientRoutes) {
+     if (shell) fs5.writeFileSync(path8.join(webDir, "200.html"), await shell.text());
+   }
+ }
++var NOINDEX_META = /<meta\b(?=[^>]*\bname=["']robots["'])(?=[^>]*\bcontent=["'][^"']*\bnoindex\b)/i;
+ async function prerenderPages(distDir) {
+   const { webDir, cacheDir } = getDistPaths(distDir);
+   const { renderer, template: html } = await loadRenderer(distDir);
+   const paths = await renderer.getPaths();
++  const indexedPaths = [];
+   await Promise.all(
+     Array.from({ length: PRERENDER_CONCURRENCY }, async () => {
+       for (let pathname = paths.shift(); pathname !== void 0; pathname = paths.shift()) {
+@@ -869,12 +898,17 @@ async function prerenderPages(distDir) {
+         if (!result) continue;
+         const isr = await renderer.getRevalidate(pathname) !== void 0;
+         await writeFiles(isr ? cacheDir : webDir, result.files);
++        const pageHtml = result.files.get(path8.posix.join(pathname, "index.html")) || "";
++        if (result.status === 200 && !NOINDEX_META.test(pageHtml)) {
++          indexedPaths.push(pathname);
++        }
+       }
+     })
+   );
++  return { indexedPaths, hasSitemapEndpoint: !!renderer.matchEndpoint("/sitemap.xml") };
+ }
+ function pluginGemkit(options = {}) {
+-  const { prerender = true, adapter: adapterOption, gem, ...config } = options;
++  const { prerender = true, sitemap: sitemapOption = true, adapter: adapterOption, gem, ...config } = options;
+   const { autoImport, ...gemOptions } = gem ?? {};
+   const userAutoImport = typeof autoImport === "object" ? autoImport : {};
+   return {
+@@ -1014,8 +1048,16 @@ function pluginGemkit(options = {}) {
+         fs5.renameSync(path8.join(webDir, "index.html"), template);
+         fs5.rmSync(cacheDir, { recursive: true, force: true });
+         if (prerender) {
+-          await prerenderPages(distDir);
++          const { indexedPaths, hasSitemapEndpoint } = await prerenderPages(distDir);
+           logger.info(`gemkit: prerendered pages to ${path8.relative(rootPath, webDir)}`);
++          const sitemapFile = path8.join(webDir, "sitemap.xml");
++          if (config.site && sitemapOption && !hasSitemapEndpoint && !fs5.existsSync(sitemapFile)) {
++            const urls = indexedPaths.sort().map((pathname) => new URL(pathname, config.site).href);
++            if (urls.length) {
++              fs5.writeFileSync(sitemapFile, formatSitemap(urls));
++              logger.info(`gemkit: wrote sitemap.xml (${urls.length} URLs)`);
++            }
++          }
+         }
+         if (prerender || spa) await writeFallbackPages(distDir, spa, clientRoutes);
+         if (adapter) {
+diff --git a/dist/templates/server.eta b/dist/templates/server.eta
+index 0b413fae4ab2a56a14a458dd20b034fbad7de960..c85b7e94c7e854a744e72ed8b76a8511428a84c6 100644
+--- a/dist/templates/server.eta
++++ b/dist/templates/server.eta
+@@ -34,6 +34,9 @@ export default createRenderer({
+   languages,
+   defaultLanguage,
+   prefixDefaultLanguage,
++<% if (it.site) { -%>
++  site: <%= JSON.stringify(it.site) %>,
++<% } -%>
+   // 开发时忽略：同一目录中执行构建会写入生产构建的版本，和开发时的客户端不一致，导致每次导航都重新加载
+   ...(process.env.NODE_ENV === 'production' && clientBuild),
+   ...<%= JSON.stringify(it.titleOptions) %>,
+diff --git a/src/index.ts b/src/index.ts
+index 64adbe548dc391232418d372bc136121e0b6e14c..3a6402b1719ff0df9188d85b8e0b94d305bc1924 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -31,6 +31,8 @@ export {
+   json,
+   revalidatePath,
+ } from './request';
++export { type SitemapEntry, sitemap } from './sitemap';
++export { htmlTemplate } from './template';
+ export { formatTitle, type TitleOptions } from './title';
+ export type {
+   ActionResult,
+diff --git a/src/plugin/codegen.ts b/src/plugin/codegen.ts
+index 3cc6742a7c4c7bf9b003c18de8b7d410c5f6279e..5c5b841cd9878f96fde1506936a7122bfc898c47 100644
+--- a/src/plugin/codegen.ts
++++ b/src/plugin/codegen.ts
+@@ -17,6 +17,11 @@ export interface GemkitConfig extends TitleOptions {
+   defaultLanguage?: string;
+   /** 默认语言也使用路径前缀，例如 `/en/about`，没有前缀的路径跳转到默认语言 */
+   prefixDefaultLanguage?: boolean;
++  /**
++   * 网站的完整地址，例如 `https://example.com`，配置后服务端自动输出 `<link rel="canonical">`、
++   * 多语言 `<link rel="alternate" hreflang>`，并在预渲染后自动生成 `sitemap.xml`
++   */
++  site?: string;
+ }
+ 
+ /**
+@@ -513,6 +518,7 @@ function generateEntries(
+     // 整个应用都不在服务端渲染时 `src/app.ts` 也只在客户端执行
+     app: !spa && app,
+     titleOptions,
++    site: config.site,
+     appServer: findApp('app.server'),
+     serverModules: serverRoutes.map(({ tag, server }) => ({ tag, path: importPath(server) })),
+     endpoints: endpoints.map(({ pattern, rest, file }) => ({ pattern, rest, path: importPath(file) })),
+diff --git a/src/plugin/index.ts b/src/plugin/index.ts
+index 7091fbd2c344490f97f2e8fd775f22e87e4f5ac0..62475bb1952e27f3e92e6f6f3b41a4e6157def75 100644
+--- a/src/plugin/index.ts
++++ b/src/plugin/index.ts
+@@ -23,6 +23,7 @@ import {
+   writeFiles,
+ } from '../node';
+ import type { Renderer } from '../server';
++import { formatSitemap } from '../sitemap';
+ import type { GemkitAdapter } from './adapter';
+ import {
+   CLIENT_QUERY,
+@@ -47,6 +48,11 @@ export interface GemkitOptions extends GemkitConfig {
+    * @default true
+    */
+   prerender?: boolean;
++  /**
++   * 配置了 `site` 且存在预渲染页面时自动生成 `sitemap.xml`，项目自定义了 `sitemap.xml.server.ts` 时不覆盖
++   * @default true
++   */
++  sitemap?: boolean;
+   /**
+    * 部署平台，构建时输出平台需要的文件，默认根据平台的环境变量或者 Wrangler 配置识别，
+    * 没有识别出来或者为 `false` 时使用 Node.js（`gemkit start` 或者静态托管）
+@@ -131,6 +137,7 @@ const AUTO_IMPORT_MEMBERS = {
+     'action',
+     'revalidatePath',
+     'getRequestEvent',
++    'htmlTemplate',
+   ],
+   '$gemkit/i18n': ['i18n'],
+   '$gemkit/api': ['apis'],
+@@ -179,11 +186,14 @@ async function writeFallbackPages(distDir: string, spa: boolean, clientRoutes: b
+   }
+ }
+ 
+-/** 预渲染所有静态路由和 `paths` 指定的动态路由 */
++const NOINDEX_META = /<meta\b(?=[^>]*\bname=["']robots["'])(?=[^>]*\bcontent=["'][^"']*\bnoindex\b)/i;
++
++/** 预渲染所有静态路由和 `paths` 指定的动态路由，返回状态为 200、非跳转且允许索引的路径 */
+ async function prerenderPages(distDir: string) {
+   const { webDir, cacheDir } = getDistPaths(distDir);
+   const { renderer, template: html } = await loadRenderer(distDir);
+   const paths = await renderer.getPaths();
++  const indexedPaths: string[] = [];
+   // 每个请求的状态是独立的，可以并行渲染
+   await Promise.all(
+     Array.from({ length: PRERENDER_CONCURRENCY }, async () => {
+@@ -193,13 +203,18 @@ async function prerenderPages(distDir: string) {
+         // 使用 ISR 的页面写到缓存中，`gemkit start` 按 `revalidate` 重新渲染
+         const isr = (await renderer.getRevalidate(pathname)) !== undefined;
+         await writeFiles(isr ? cacheDir : webDir, result.files);
++        const pageHtml = result.files.get(path.posix.join(pathname, 'index.html')) || '';
++        if (result.status === 200 && !NOINDEX_META.test(pageHtml)) {
++          indexedPaths.push(pathname);
++        }
+       }
+     }),
+   );
++  return { indexedPaths, hasSitemapEndpoint: !!renderer.matchEndpoint('/sitemap.xml') };
+ }
+ 
+ export function pluginGemkit(options: GemkitOptions = {}): RsbuildPlugin {
+-  const { prerender = true, adapter: adapterOption, gem, ...config } = options;
++  const { prerender = true, sitemap: sitemapOption = true, adapter: adapterOption, gem, ...config } = options;
+   const { autoImport, ...gemOptions } = gem ?? {};
+   const userAutoImport = typeof autoImport === 'object' ? autoImport : {};
+   return {
+@@ -362,8 +377,16 @@ export function pluginGemkit(options: GemkitOptions = {}): RsbuildPlugin {
+         // 上次构建的 ISR 缓存属于旧的代码
+         fs.rmSync(cacheDir, { recursive: true, force: true });
+         if (prerender) {
+-          await prerenderPages(distDir);
++          const { indexedPaths, hasSitemapEndpoint } = await prerenderPages(distDir);
+           logger.info(`gemkit: prerendered pages to ${path.relative(rootPath, webDir)}`);
++          const sitemapFile = path.join(webDir, 'sitemap.xml');
++          if (config.site && sitemapOption && !hasSitemapEndpoint && !fs.existsSync(sitemapFile)) {
++            const urls = indexedPaths.sort().map((pathname) => new URL(pathname, config.site).href);
++            if (urls.length) {
++              fs.writeFileSync(sitemapFile, formatSitemap(urls));
++              logger.info(`gemkit: wrote sitemap.xml (${urls.length} URLs)`);
++            }
++          }
+         }
+         // 单页应用不需要预渲染也能静态托管
+         if (prerender || spa) await writeFallbackPages(distDir, spa, clientRoutes);
+diff --git a/src/plugin/templates/server.eta b/src/plugin/templates/server.eta
+index 0b413fae4ab2a56a14a458dd20b034fbad7de960..c85b7e94c7e854a744e72ed8b76a8511428a84c6 100644
+--- a/src/plugin/templates/server.eta
++++ b/src/plugin/templates/server.eta
+@@ -34,6 +34,9 @@ export default createRenderer({
+   languages,
+   defaultLanguage,
+   prefixDefaultLanguage,
++<% if (it.site) { -%>
++  site: <%= JSON.stringify(it.site) %>,
++<% } -%>
+   // 开发时忽略：同一目录中执行构建会写入生产构建的版本，和开发时的客户端不一致，导致每次导航都重新加载
+   ...(process.env.NODE_ENV === 'production' && clientBuild),
+   ...<%= JSON.stringify(it.titleOptions) %>,
+diff --git a/src/server.ts b/src/server.ts
+index 1a67f959acb21e633c8a6ecf66d3b4eb7a1f1caf..8e37e3fcb84276017d6d0b082779e3ca57b5e10b 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -71,6 +71,8 @@ interface RendererOptions extends TitleOptions {
+   defaultLanguage?: string;
+   /** 默认语言也使用路径前缀，没有前缀的路径跳转到默认语言 */
+   prefixDefaultLanguage?: boolean;
++  /** 网站的完整地址，例如 `https://example.com`，配置后在 `<head>` 输出 `canonical` 和多语言 `hreflang` */
++  site?: string;
+   /** 客户端构建中 layout 和页面的标签名对应的 chunk 文件，渲染页面时预加载 */
+   routeChunks?: RouteChunks;
+   /**
+@@ -152,6 +154,7 @@ export function createRenderer({
+   languages = [],
+   defaultLanguage = '',
+   prefixDefaultLanguage = false,
++  site,
+   routeChunks = {},
+   version,
+   ...titleOptions
+@@ -182,6 +185,25 @@ export function createRenderer({
+   const split = (pathname: string) => splitLanguage(pathname, languages, defaultLanguage, prefixDefaultLanguage);
+   const localize = (lang: string, path: string) => localizePath(lang, path, defaultLanguage, prefixDefaultLanguage);
+ 
++  /** 配置了 `site` 时输出规范地址和多语言 `hreflang`（仅在 200 页面输出） */
++  const formatSeoLinks = (lang: string, path: string) => {
++    if (!site) return '';
++    const toUrl = (p: string) => new URL(p, site).href;
++    const links = [`<link rel="canonical" href="${escapeHtml(toUrl(localize(lang, path)))}">`];
++    const langs = pathLanguages.get(path) || languages;
++    if (langs.length > 1) {
++      for (const l of langs) {
++        links.push(`<link rel="alternate" hreflang="${escapeHtml(l)}" href="${escapeHtml(toUrl(localize(l, path)))}">`);
++      }
++      if (langs.includes(defaultLanguage)) {
++        links.push(
++          `<link rel="alternate" hreflang="x-default" href="${escapeHtml(toUrl(localize(defaultLanguage, path)))}">`,
++        );
++      }
++    }
++    return links.join('');
++  };
++
+   /** 预渲染的路径（不包含语言前缀）存在的语言，没有前缀的路径的跳转页面只跳转到这些语言 */
+   const pathLanguages = new Map<string, string[]>();
+ 
+@@ -310,12 +332,14 @@ export function createRenderer({
+     const dataScript = ssrData.current
+       ? `<script type="application/json" id="${DATA_SCRIPT_ID}">${JSON.stringify(ssrData.current).replaceAll('<', '\\u003c')}</script>`
+       : '';
++    const status = requestState.error?.status ?? (matchPage(path) ? 200 : 404);
++    const seoLinks = status === 200 ? formatSeoLinks(lang, path) : '';
+     let html = template
+       .replace(
+         /<title>[\s\S]*?<\/title>/,
+         () => `<title>${escapeHtml(formatTitle(titleStore.title, titleOptions))}</title>`,
+       )
+-      .replace('</head>', () => `${formatMeta(getRouteMeta(path))}${formatPreload(routeChunks)}</head>`);
++      .replace('</head>', () => `${formatMeta(getRouteMeta(path))}${seoLinks}${formatPreload(routeChunks)}</head>`);
+     if (lang) {
+       html = html.replace(
+         /<html([^>]*)>/,
+@@ -331,7 +355,7 @@ export function createRenderer({
+       })(),
+     );
+     return new Response(stream, {
+-      status: requestState.error?.status ?? (matchPage(path) ? 200 : 404),
++      status,
+       headers: toHeaders({ 'content-type': HTML_TYPE }),
+     });
+   };
+diff --git a/src/sitemap.ts b/src/sitemap.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..76856036ce05ebdb9424a90c23bc4c82c8878f50
+--- /dev/null
++++ b/src/sitemap.ts
+@@ -0,0 +1,37 @@
++import { escapeHtml } from './constants';
++
++const escapeXml = (value: string) => escapeHtml(value).replaceAll('>', '&gt;').replaceAll("'", '&apos;');
++
++export interface SitemapEntry {
++  url: string;
++  lastmod?: string | Date;
++  changefreq?: 'always' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'never';
++  priority?: number;
++}
++
++/** 生成标准 `sitemap.xml` 字符串，重复 URL 会自动去重 */
++export function formatSitemap(entries: Iterable<string | SitemapEntry>): string {
++  const seen = new Set<string>();
++  const rows: string[] = [];
++  for (const item of entries) {
++    const entry = typeof item === 'string' ? { url: item } : item;
++    if (seen.has(entry.url)) continue;
++    seen.add(entry.url);
++    const parts = [`<loc>${escapeXml(entry.url)}</loc>`];
++    if (entry.lastmod !== undefined) {
++      const lastmod = entry.lastmod instanceof Date ? entry.lastmod.toISOString() : entry.lastmod;
++      parts.push(`<lastmod>${escapeXml(lastmod)}</lastmod>`);
++    }
++    if (entry.changefreq) parts.push(`<changefreq>${escapeXml(entry.changefreq)}</changefreq>`);
++    if (entry.priority !== undefined) parts.push(`<priority>${entry.priority}</priority>`);
++    rows.push(`  <url>${parts.join('')}</url>`);
++  }
++  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows.join('\n')}\n</urlset>\n`;
++}
++
++/** 在自定义 `sitemap.xml.server.ts` 中返回 `sitemap.xml` 响应 */
++export function sitemap(entries: Iterable<string | SitemapEntry>, init?: ResponseInit) {
++  const headers = new Headers(init?.headers);
++  if (!headers.has('content-type')) headers.set('content-type', 'application/xml; charset=utf-8');
++  return new Response(formatSitemap(entries), { ...init, headers });
++}
+diff --git a/src/template.ts b/src/template.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..36c5c2530d0c50bee0ad95ece62665c83b7ef54e
+--- /dev/null
++++ b/src/template.ts
+@@ -0,0 +1,20 @@
++import { html } from '@mantou/gem';
++import { isServer } from '@mantou/gem/lib/server';
++
++// 模版按 `strings` 缓存，相同的 HTML 在客户端复用相同的 `strings`
++const cache = new Map<string, TemplateStringsArray>();
++
++/**
++ * 将服务端生成的 HTML 作为没有绑定的静态模版渲染
++ *
++ * 和 `innerHTML` 不同，其中的自定义元素会在服务端渲染，客户端水合
++ */
++export function htmlTemplate(content: string) {
++  if (isServer) return html(Object.assign([content], { raw: [content] }));
++  let strings = cache.get(content);
++  if (!strings) {
++    strings = Object.assign([content], { raw: [content] });
++    cache.set(content, strings);
++  }
++  return html(strings);
++}
