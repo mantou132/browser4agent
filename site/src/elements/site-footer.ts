@@ -12,6 +12,7 @@ export class AppSiteFooterElement extends GemElement {
           <span>Browser4Agent · ${i18n.get('footerNote')}</span>
           <div class="flex flex-wrap gap-5">
             <gem-link class="transition hover:text-zinc-900" path="/market">${i18n.get('navMarket')}</gem-link>
+            <gem-link class="transition hover:text-zinc-900" path="/compare">${i18n.get('navCompare')}</gem-link>
             <a class="transition hover:text-zinc-900" href=${localizePath(lang, '/install')}>${i18n.get('navInstall')}</a>
             <a class="transition hover:text-zinc-900" href=${REPO_URL} target="_blank" rel="noopener noreferrer">GitHub</a>
             <a class="transition hover:text-zinc-900" href=${TOOLSETS_REPO_URL} target="_blank" rel="noopener noreferrer">

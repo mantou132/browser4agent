@@ -13,7 +13,6 @@ export class AppSiteNavElement extends GemElement {
     const lang = i18n.currentLanguage;
     const path = routeStore.path;
     const isHome = !this.error && path === '/';
-    const isCompare = !this.error && path === '/compare';
     const isMarket = !this.error && path.startsWith('/market');
 
     return html`
@@ -43,17 +42,6 @@ export class AppSiteNavElement extends GemElement {
                   `
                 : ''
             }
-            <gem-link
-              class=${
-                isCompare
-                  ? 'whitespace-nowrap font-semibold text-zinc-900'
-                  : 'whitespace-nowrap text-zinc-500 transition hover:text-zinc-900'
-              }
-              path="/compare"
-              aria-current=${isCompare ? 'page' : 'false'}
-            >
-              ${i18n.get('navCompare')}
-            </gem-link>
             <gem-link
               class=${
                 isMarket
