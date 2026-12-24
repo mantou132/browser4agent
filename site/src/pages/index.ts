@@ -163,7 +163,7 @@ export default class HomePage extends GemElement {
             </div>
             <a
               class="whitespace-nowrap text-sm font-semibold text-teal-700 hover:underline"
-              href=${`${REPO_URL}/blob/main/docs/benchmarks.md`}
+              href=${`${REPO_URL}/blob/main/docs/comparison.md#verified-token-benchmarks`}
               target="_blank"
               rel="noopener noreferrer"
             >

@@ -78,5 +78,9 @@
   "toolsetPageTitleWithSites": "$1 — Browser MCP Tools for $2",
   "toolsetPageTitle": "$1 — Browser MCP Page Tools",
   "toolsetPageDescWithSites": "$1 for $2 via Browser4Agent local browser MCP: $3 Inspect tool schemas and full source code.",
-  "toolsetPageDesc": "$1 via Browser4Agent local browser MCP: $2 Inspect tool schemas and full source code."
+  "toolsetPageDesc": "$1 via Browser4Agent local browser MCP: $2 Inspect tool schemas and full source code.",
+  "navCompare": "Compare",
+  "compareTitle": "Browser4Agent vs. Playwright MCP, Chrome DevTools MCP & Claude in Chrome",
+  "compareDesc": "Side-by-side comparison and verified token benchmarks: Browser4Agent vs. Playwright MCP, Chrome DevTools MCP, Claude in Chrome, and standalone AI browsers.",
+  "editOnGithub": "View or edit this document on GitHub"
 }
