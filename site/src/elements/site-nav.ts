@@ -43,17 +43,17 @@ export class AppSiteNavElement extends GemElement {
                   `
                 : ''
             }
-            <a
+            <gem-link
               class=${
                 isCompare
                   ? 'whitespace-nowrap font-semibold text-zinc-900'
                   : 'whitespace-nowrap text-zinc-500 transition hover:text-zinc-900'
               }
-              href=${localizePath(lang, '/compare')}
+              path="/compare"
               aria-current=${isCompare ? 'page' : 'false'}
             >
               ${i18n.get('navCompare')}
-            </a>
+            </gem-link>
             <gem-link
               class=${
                 isMarket
