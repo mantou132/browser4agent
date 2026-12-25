@@ -167,31 +167,25 @@ export default class HomePage extends GemElement {
         </div>
       </section>
 
-      ${
-        featured.length > 0
-          ? html`
-              <section class="py-11 sm:py-16">
-                <div class="mx-auto w-full max-w-6xl px-4 sm:px-5">
-                  <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
-                    <div>
-                      <h2 class="text-2xl font-bold tracking-tight text-zinc-900 md:text-3xl">${i18n.get('featuredTitle')}</h2>
-                      <p class="mt-1.5 text-[15px] text-zinc-500">${i18n.get('featuredSub')}</p>
-                    </div>
-                    <gem-link
-                      class="whitespace-nowrap text-sm font-semibold text-teal-700 hover:underline"
-                      path="/market"
-                    >
-                      ${i18n.get('featuredAll')} →
-                    </gem-link>
-                  </div>
-                  <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    ${featured.map((ts) => html`<app-toolset-card .toolset=${ts}></app-toolset-card>`)}
-                  </div>
-                </div>
+<section v-if=${featured.length > 0} class="py-11 sm:py-16">
+        <div class="mx-auto w-full max-w-6xl px-4 sm:px-5">
+          <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 class="text-2xl font-bold tracking-tight text-zinc-900 md:text-3xl">${i18n.get('featuredTitle')}</h2>
+              <p class="mt-1.5 text-[15px] text-zinc-500">${i18n.get('featuredSub')}</p>
+            </div>
+            <gem-link
+              class="whitespace-nowrap text-sm font-semibold text-teal-700 hover:underline"
+              path="/market"
+            >
+              ${i18n.get('featuredAll')} →
+            </gem-link>
+          </div>
+          <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            ${featured.map((ts) => html`<app-toolset-card .toolset=${ts}></app-toolset-card>`)}
+          </div>
+        </div>
               </section>
-            `
-          : ''
-      }
 
       <section class="pb-8 sm:pb-10">
         <div class="mx-auto w-full max-w-6xl px-4 sm:px-5">
