@@ -96,5 +96,6 @@
   "contributeTitle": "Have a workflow missing from the market?",
   "contributeSub": "Build a Page Tool for a site you use and share it with the community.",
   "contributeLink": "Create a Page Tool",
-  "marketHostsLabel": "Sites"
+  "marketHostsLabel": "Sites",
+  "heroDemoLocal": "Local connection"
 }
