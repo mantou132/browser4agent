@@ -142,7 +142,7 @@ export default class HomePage extends GemElement {
             </div>
             <div class="flex items-center justify-between gap-3 border-t border-slate-800 bg-white/[0.03] px-4 py-2.5 text-[11px] text-slate-400">
               <span>${i18n.get('heroDemoFooter')}</span>
-              <span class="shrink-0 font-medium text-emerald-400">● Local</span>
+              <span class="shrink-0 font-medium text-emerald-400">${i18n.get('heroDemoLocal')}</span>
             </div>
           </div>
         </div>
