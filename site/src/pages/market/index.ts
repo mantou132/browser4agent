@@ -63,19 +63,12 @@ export default class MarketPage extends GemElement {
             <span class="text-[13px] text-zinc-400">${i18n.get('marketCount', String(filtered.length))}</span>
           </div>
 
-          ${
-            filtered.length > 0
-              ? html`
-                  <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    ${filtered.map((ts) => html`<app-toolset-card .toolset=${ts}></app-toolset-card>`)}
-                  </div>
-                `
-              : html`
-                  <div class="rounded-2xl border border-dashed border-zinc-300 px-4 py-12 text-center text-sm text-zinc-400">
-                    ${i18n.get('marketEmpty')}
-                  </div>
-                `
-          }
+          <div v-if={filtered.length > 0} class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            ${filtered.map((ts) => html`<app-toolset-card .toolset=${ts}></app-toolset-card>`)}
+          </div>
+          <div v-else class="rounded-2xl border border-dashed border-zinc-300 px-4 py-12 text-center text-sm text-zinc-400">
+            ${i18n.get('marketEmpty')}
+          </div>
         </main>
         <app-site-footer></app-site-footer>
       </div>
