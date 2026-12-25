@@ -76,7 +76,7 @@ For example, to get a YouTube video's transcript:
 
 1. Subscribe to **YouTube Tools** in the extension's **Toolset Market**, or run `browser4agent --subscribe-toolset "YouTube Tools"`.
 2. Open a YouTube watch page in the browser connected to browser4agent. Keep that tab visible and active while the transcript is read.
-3. Ask your agent: "Use `get_transcript` to read the transcript of the video in my active tab, then summarize its main points with timestamps."
+3. Ask your agent: "Summarize this YouTube video."
 
 The agent can call the page tool and receive structured transcript data instead of having to inspect the whole page. Tools are discovered automatically on pages whose URLs match their `@pattern`.
 

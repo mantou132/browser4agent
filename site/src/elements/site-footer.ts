@@ -15,7 +15,7 @@ export class AppSiteFooterElement extends GemElement {
             <gem-link class="transition hover:text-zinc-900" path="/compare">${i18n.get('navCompare')}</gem-link>
             <a class="transition hover:text-zinc-900" href=${localizePath(lang, '/install')}>${i18n.get('navInstall')}</a>
             <a class="transition hover:text-zinc-900" href=${REPO_URL} target="_blank" rel="noopener noreferrer">GitHub</a>
-            <a class="transition hover:text-zinc-900" href=${TOOLSETS_REPO_URL} target="_blank" rel="noopener noreferrer">
+            <a class="transition hover:text-zinc-900" href=${`${TOOLSETS_REPO_URL}#contribute`} target="_blank" rel="noopener noreferrer">
               ${i18n.get('marketSubmit')}
             </a>
           </div>

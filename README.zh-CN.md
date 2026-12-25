@@ -76,7 +76,7 @@
 
 1. 在扩展的**工具集市场**订阅 **YouTube Tools**，或者运行 `browser4agent --subscribe-toolset "YouTube Tools"`。
 2. 在 Browser4Agent 连接的浏览器中打开 YouTube 视频页面。读取字幕时，请保持该标签页可见并处于活动状态。
-3. 对 Agent 说：「使用 `get_transcript` 获取当前标签页视频的字幕，然后按时间戳总结主要内容。」
+3. 对 Agent 说：「总结一下这个 YouTube 视频。」
 
 Agent 会调用页面工具并获得结构化字幕数据，不必自己解析整个页面。工具会根据 URL 的 `@pattern` 自动匹配并发现。
 
