@@ -107,33 +107,33 @@ export default class HomePage extends GemElement {
             <div class="flex items-center justify-between border-b border-slate-800 px-4 py-3">
               <span class="flex items-center gap-2 text-xs font-medium text-slate-400">
                 <span class="size-2 rounded-full bg-teal-400"></span>
-                \${i18n.get('heroDemoTitle')}
+                ${i18n.get('heroDemoTitle')}
               </span>
               <span class="rounded-full border border-slate-700 bg-slate-800/70 px-2.5 py-1 text-[11px] font-semibold text-slate-300">YouTube Tools</span>
             </div>
             <div class="space-y-4 p-4 sm:p-5">
               <div class="ml-auto max-w-[92%] rounded-2xl rounded-br-md bg-slate-800 px-3.5 py-3">
-                <div class="mb-1 text-[11px] font-semibold text-slate-400">\${i18n.get('heroDemoUser')}</div>
-                <p class="m-0 text-sm leading-relaxed text-white">\${i18n.get('heroDemoPrompt')}</p>
+                <div class="mb-1 text-[11px] font-semibold text-slate-400">${i18n.get('heroDemoUser')}</div>
+                <p class="m-0 text-sm leading-relaxed text-white">${i18n.get('heroDemoPrompt')}</p>
               </div>
               <div class="flex gap-2.5">
                 <span class="grid size-7 shrink-0 place-items-center rounded-full bg-teal-400/15 text-xs font-bold text-teal-300">B</span>
                 <div class="min-w-0 flex-1">
                   <div class="mb-2 flex flex-wrap items-center gap-2">
-                    <span class="text-xs font-semibold text-slate-200">\${i18n.get('heroDemoAgent')}</span>
+                    <span class="text-xs font-semibold text-slate-200">${i18n.get('heroDemoAgent')}</span>
                     <span class="rounded-full bg-teal-400/10 px-2 py-0.5 text-[10px] font-medium text-teal-300">YouTube Tools</span>
                   </div>
                   <div class="rounded-2xl rounded-tl-md border border-slate-700 bg-[#191d27] p-3.5">
-                    <p class="m-0 text-[13px] leading-relaxed text-slate-300">\${i18n.get('heroDemoAction')}</p>
+                    <p class="m-0 text-[13px] leading-relaxed text-slate-300">${i18n.get('heroDemoAction')}</p>
                     <div class="mt-3 rounded-xl border border-slate-700/80 bg-[#11151e] p-3">
                       <div class="mb-1.5 flex items-center gap-2 text-xs font-semibold text-slate-200">
                         <span class="size-1.5 rounded-full bg-emerald-400"></span>
-                        \${i18n.get('heroDemoOutput')}
+                        ${i18n.get('heroDemoOutput')}
                       </div>
-                      <p class="m-0 text-xs leading-relaxed text-slate-400">\${i18n.get('heroDemoOutputDesc')}</p>
+                      <p class="m-0 text-xs leading-relaxed text-slate-400">${i18n.get('heroDemoOutputDesc')}</p>
                       <div class="mt-3 flex flex-wrap gap-1.5">
-                        <span class="rounded-md bg-slate-800 px-2 py-1 text-[10px] text-slate-300">\${i18n.get('heroDemoTag1')}</span>
-                        <span class="rounded-md bg-slate-800 px-2 py-1 text-[10px] text-slate-300">\${i18n.get('heroDemoTag2')}</span>
+                        <span class="rounded-md bg-slate-800 px-2 py-1 text-[10px] text-slate-300">${i18n.get('heroDemoTag1')}</span>
+                        <span class="rounded-md bg-slate-800 px-2 py-1 text-[10px] text-slate-300">${i18n.get('heroDemoTag2')}</span>
                       </div>
                     </div>
                   </div>
@@ -141,7 +141,7 @@ export default class HomePage extends GemElement {
               </div>
             </div>
             <div class="flex items-center justify-between gap-3 border-t border-slate-800 bg-white/[0.03] px-4 py-2.5 text-[11px] text-slate-400">
-              <span>\${i18n.get('heroDemoFooter')}</span>
+              <span>${i18n.get('heroDemoFooter')}</span>
               <span class="shrink-0 font-medium text-emerald-400">● Local</span>
             </div>
           </div>
@@ -197,16 +197,16 @@ export default class HomePage extends GemElement {
         <div class="mx-auto w-full max-w-6xl px-4 sm:px-5">
           <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 px-4 py-4 sm:px-5">
             <div>
-              <h2 class="m-0 text-sm font-bold text-zinc-900">\${i18n.get('contributeTitle')}</h2>
-              <p class="mt-1 mb-0 text-[13px] text-zinc-500">\${i18n.get('contributeSub')}</p>
+              <h2 class="m-0 text-sm font-bold text-zinc-900">${i18n.get('contributeTitle')}</h2>
+              <p class="mt-1 mb-0 text-[13px] text-zinc-500">${i18n.get('contributeSub')}</p>
             </div>
             <a
               class="whitespace-nowrap rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-[13px] font-semibold text-zinc-900 transition hover:border-zinc-900"
-              href=\${\`\${TOOLSETS_REPO_URL}#contribute\`}
+              href=${`${TOOLSETS_REPO_URL}#contribute`}
               target="_blank"
               rel="noopener noreferrer"
             >
-              \${i18n.get('contributeLink')} →
+              ${i18n.get('contributeLink')} →
             </a>
           </div>
         </div>
