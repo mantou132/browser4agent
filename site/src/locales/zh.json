@@ -96,5 +96,6 @@
   "contributeTitle": "市场里还没有你需要的工具？",
   "contributeSub": "为常用网站制作一个 Page Tool，并分享给社区。",
   "contributeLink": "创建页面工具",
-  "marketHostsLabel": "适用网站"
+  "marketHostsLabel": "适用网站",
+  "heroDemoLocal": "本地连接"
 }
