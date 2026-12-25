@@ -63,4 +63,10 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      - name: Check website TypeScript
+        run: pnpm --dir site run check
+
+      - name: Build website
+        run: pnpm --dir site run build
+
       - run: cd extension && npx extension build --browser chrome,firefox
