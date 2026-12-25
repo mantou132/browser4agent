@@ -167,7 +167,7 @@ export default class HomePage extends GemElement {
         </div>
       </section>
 
-<section v-if=${featured.length > 0} class="py-11 sm:py-16">
+      <section v-if=${featured.length > 0} class="py-11 sm:py-16">
         <div class="mx-auto w-full max-w-6xl px-4 sm:px-5">
           <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -185,7 +185,7 @@ export default class HomePage extends GemElement {
             ${featured.map((ts) => html`<app-toolset-card .toolset=${ts}></app-toolset-card>`)}
           </div>
         </div>
-              </section>
+      </section>
 
       <section class="pb-8 sm:pb-10">
         <div class="mx-auto w-full max-w-6xl px-4 sm:px-5">
