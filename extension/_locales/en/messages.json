@@ -62,7 +62,7 @@
     "message": "Community Toolsets"
   },
   "communityToolsetsDesc": {
-    "message": "Drop a new file onto an existing card to update that toolset."
+    "message": "All toolsets are submitted and reviewed via GitHub pull requests."
   },
   "configureMcp": {
     "message": "Configure the MCP/Skills connection for your AI Agent automatically"
@@ -186,7 +186,7 @@
     "message": "Manage Toolsets"
   },
   "marketSubtitle": {
-    "message": "Discover community toolsets you can subscribe to directly, or upload JSON, JavaScript, or TypeScript files to publish your own automation capabilities."
+    "message": "Discover community toolsets you can subscribe to directly. All toolsets are submitted and reviewed via GitHub pull requests."
   },
   "marketTitle": {
     "message": "Toolset Market"
@@ -331,6 +331,27 @@
   },
   "stepStartTitle": {
     "message": "Start Using"
+  },
+  "submitOnGithub": {
+    "message": "Submit on GitHub"
+  },
+  "submitOnGithubDesc": {
+    "message": "The toolset market only accepts toolsets submitted and reviewed via GitHub pull requests."
+  },
+  "submitOnGithubStep1": {
+    "message": "Fork or open the repository:"
+  },
+  "submitOnGithubStep2": {
+    "message": "Add or edit a toolset file under toolsets/ (optionally add a companion Skill under skills/)."
+  },
+  "submitOnGithubStep3": {
+    "message": "Open a pull request. Once CI passes and it is merged, it will be published to the market automatically."
+  },
+  "submitOnGithubAgentTitle": {
+    "message": "Finally, let your agent do it"
+  },
+  "submitOnGithubAgentDesc": {
+    "message": "No need to edit code manually. Tell your AI agent: \"Follow the contribution guide in mantou132/browser4agent-toolsets to write my toolset and open a pull request\", then describe your idea."
   },
   "subscribe": {
     "message": "Subscribe"

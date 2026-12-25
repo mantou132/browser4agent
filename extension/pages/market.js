@@ -12,6 +12,8 @@ import { getToolsetId } from '../shared/toolsets.js';
 
 setPageI18n('marketTitle');
 
+const TOOLSETS_REPO_URL = 'https://github.com/mantou132/browser4agent-toolsets';
+
 const style = css`
   :scope {
     display: block;
@@ -108,6 +110,33 @@ class AgentMarketPageElement extends GemElement {
     });
   };
 
+  #openSubmitGuide = async () => {
+    await Modal.open({
+      header: t('submitOnGithub'),
+      body: html`
+        <div class="flex max-w-xl flex-col gap-4 text-sm leading-6 text-describe">
+          <p class="m-0">${t('submitOnGithubDesc')}</p>
+          <ol class="m-0 flex list-decimal flex-col gap-2 pl-5">
+            <li>
+              ${t('submitOnGithubStep1')}
+              <a class="text-primary hover:underline" href=${TOOLSETS_REPO_URL} target="_blank" rel="noopener noreferrer">
+                github.com/mantou132/browser4agent-toolsets
+              </a>
+            </li>
+            <li>${t('submitOnGithubStep2')}</li>
+            <li>${t('submitOnGithubStep3')}</li>
+          </ol>
+          <div class="rounded-lg border border-border bg-slate-50 p-3.5">
+            <div class="font-semibold text-highlight">${t('submitOnGithubAgentTitle')}</div>
+            <p class="mb-0 mt-1.5">${t('submitOnGithubAgentDesc')}</p>
+          </div>
+        </div>
+      `,
+      okText: t('close'),
+      disableDefaultCancelBtn: true,
+    });
+  };
+
   #onSearch = (evt) => {
     this.#state({ searchQuery: evt.detail });
   };
@@ -176,6 +205,7 @@ class AgentMarketPageElement extends GemElement {
                 <p class="mb-0 mt-1 text-xs leading-5 text-describe">${t('communityToolsetsDesc')}</p>
               </div>
               <dy-drop-area
+                v-if=${false}
                 accept=".js,.ts,.json,application/json,text/javascript,text/typescript"
                 @change=${this.#onDrop}
                 tip=""
@@ -184,6 +214,7 @@ class AgentMarketPageElement extends GemElement {
                   <dy-button .icon=${icons.add} @click=${this.#publishToolset}>${t('publishToolset')}</dy-button>
                 </dy-tooltip>
               </dy-drop-area>
+              <dy-button .icon=${icons.add} @click=${this.#openSubmitGuide}>${t('submitOnGithub')}</dy-button>
             </div>
             <dy-input
               class="w-full"

@@ -62,7 +62,7 @@
     "message": "社区工具集"
   },
   "communityToolsetsDesc": {
-    "message": "拖拽新文件到已有卡片可更新对应工具集。"
+    "message": "所有工具集均通过 GitHub 仓库 PR 提交和审核。"
   },
   "configureMcp": {
     "message": "自动为你的 AI Agent 配置 MCP 或者技能"
@@ -186,7 +186,7 @@
     "message": "管理工具集"
   },
   "marketSubtitle": {
-    "message": "发现可直接订阅的社区工具集，也可以上传 JSON、JavaScript 或 TypeScript 文件发布自己的自动化能力。"
+    "message": "发现可直接订阅的社区工具集，所有工具集均通过 GitHub PR 提交和审核后发布。"
   },
   "marketTitle": {
     "message": "工具集市场"
@@ -331,6 +331,27 @@
   },
   "stepStartTitle": {
     "message": "开始使用"
+  },
+  "submitOnGithub": {
+    "message": "在 GitHub 提交工具集"
+  },
+  "submitOnGithubDesc": {
+    "message": "工具集市场仅接受通过 GitHub 仓库 PR 提交并审核的工具集。"
+  },
+  "submitOnGithubStep1": {
+    "message": "Fork 或打开仓库："
+  },
+  "submitOnGithubStep2": {
+    "message": "在 toolsets/ 目录下新增或修改工具集文件（可选同时在 skills/ 添加配套 Skill）。"
+  },
+  "submitOnGithubStep3": {
+    "message": "提交 Pull Request，CI 校验通过并合并后会自动发布到市场。"
+  },
+  "submitOnGithubAgentTitle": {
+    "message": "最后，让你的 Agent 来操作"
+  },
+  "submitOnGithubAgentDesc": {
+    "message": "不用手动改代码，直接告诉你的 AI Agent：「请按 mantou132/browser4agent-toolsets 的贡献指南，帮我编写工具集并提交 PR」，然后描述你的想法即可。"
   },
   "subscribe": {
     "message": "订阅"
