@@ -80,21 +80,6 @@
 
 Agent 会调用页面工具并获得结构化字幕数据，不必自己解析整个页面。工具会根据 URL 的 `@pattern` 自动匹配并发现。
 
-### 创建并分享自己的页面工具
-
-当某个网站缺少你需要的能力时，可以自己制作工具集：
-
-1. 在 [社区工具集仓库](https://github.com/mantou132/browser4agent-toolsets) 的 `toolsets/` 目录下新增 JavaScript 或 TypeScript 文件。每个导出的函数都会成为一个工具，需要用 JSDoc 写明工具描述和 `@pattern`。
-2. 先在本地安装测试，不需要发布：
-   ```bash
-   browser4agent --install-toolset ./toolsets/my-site.js
-   ```
-   也可以在扩展设置页使用 **Import Local File**。修改文件后再次运行 CLI 命令即可更新本地工具集。
-3. 打开 URL 匹配的网页，让 Agent 调用这个工具，确认返回的数据正确且简洁。
-4. 准备分享时，向社区仓库提交 Pull Request。CI 会校验工具集；PR 合并后，工具集会自动同步到 Page Tools 市场。
-
-文件格式、本地测试、审核要求以及可选的配套 Skill，见[工具集贡献指南](https://github.com/mantou132/browser4agent-toolsets#contribute)。
-
 ### 配套 Skill 与 WebMCP
 
 - **配套 Skill** 用来描述多步骤工作流或领域约束，可以与页面工具组合使用。可以浏览 [browser4agent-toolsets](https://github.com/mantou132/browser4agent-toolsets) 的 `skills/` 目录，或通过 `npx skills add mantou132/browser4agent-toolsets` 安装。Skill 通过 Skills CLI 单独分发，不属于工具集市场。
@@ -164,5 +149,7 @@ Browser for AI Agent 仅为提供核心能力（MCP 浏览器自动化）而处�
 - **没有任何统计或遥测。**
 - Native Host 不发起任何网络请求。它的本地日志（应用数据目录下的 `logs/browser4agent.YYYY-MM-DD.log`，按天滚动，保留最近 7 天）只记录连接事件，从不记录页面数据。
 - 扩展只会访问工具集市场（浏览、订阅、点赞、发布工具集）和你订阅的工具集 URL，且不携带 Cookie。访问市场时会附带一个安装时本地生成的匿名随机 ID，用于点赞和校验谁可以更新已发布的工具集；市场只保存它的 SHA-256 哈希，并且只针对你发布过的工具集。
+
+想为社区贡献页面工具？请查看[工具集贡献指南](https://github.com/mantou132/browser4agent-toolsets#contribute)。
 
 [webmcp]: https://webmachinelearning.github.io/webmcp/
