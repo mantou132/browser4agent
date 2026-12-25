@@ -16,8 +16,9 @@
  *                                   响应里被剥掉；空值表示历史数据，首个带 token 的
  *                                   PUT/DELETE 会写入并锁定 owner
  *
- * 鉴权：写接口要求 `Authorization: Bearer <token>`，token 由扩展安装时生成并存到
- *   chrome.storage.sync。服务端只存 hash。
+ * 鉴权：所有写操作（POST/PUT/DELETE）只接受 GitHub Actions 的 MARKET_TOKEN
+ *   （其 SHA-256 hash 配置为 `GITHUB_OWNER_HASH`），暂时禁止扩展内直接提交；
+ *   /like 仍接受任意扩展用户 token。服务端只存 hash。
  */
 import { parseToolsetJs, ValidationError } from 'toolset-parser';
 
@@ -158,6 +159,16 @@ const auth = (handler) => async (req, env, params) => {
   return handler(hash, req, env, params);
 };
 
+const isGithubOwner = (env, hash) => Boolean(env.GITHUB_OWNER_HASH) && hash === env.GITHUB_OWNER_HASH;
+
+const githubAuth = (handler) =>
+  auth(async (hash, req, env, params) => {
+    if (!isGithubOwner(env, hash)) {
+      return Response.json({ error: 'only submissions via GitHub are accepted' }, { status: 403 });
+    }
+    return handler(hash, req, env, params);
+  });
+
 // Per-isolate cache in front of the single `_index` KV key to reduce KV reads
 // (the Cache API is a no-op on `*.workers.dev`).
 const LIST_CACHE_TTL = 60_000;
@@ -174,7 +185,7 @@ const router = [
   route(
     'POST',
     '/api/toolsets',
-    auth(async (hash, req, env) => {
+    githubAuth(async (hash, req, env) => {
       const input = sanitizeInput(await req.json());
       if (!input.name || isReservedName(input.name)) {
         return Response.json({ error: 'invalid toolset name' }, { status: 400 });
@@ -254,7 +265,7 @@ const router = [
   route(
     'PUT',
     '/api/toolsets/:encodeName',
-    auth(async (hash, req, env, params) => {
+    githubAuth(async (hash, req, env, params) => {
       const name = decodeURIComponent(params.encodeName);
       const existing = await readToolset(env, name);
       if (!existing) return Response.json({ error: 'not found' }, { status: 404 });
@@ -282,7 +293,7 @@ const router = [
   route(
     'DELETE',
     '/api/toolsets/:encodeName',
-    auth(async (hash, _req, env, params) => {
+    githubAuth(async (hash, _req, env, params) => {
       const name = decodeURIComponent(params.encodeName);
       const existing = await readToolset(env, name);
       if (!existing) return Response.json({ error: 'not found' }, { status: 404 });
