@@ -43,7 +43,7 @@ export default class MarketPage extends GemElement {
             </div>
             <a
               class="whitespace-nowrap rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-[13.5px] font-semibold text-zinc-900 transition hover:border-zinc-900"
-              href=${TOOLSETS_REPO_URL}
+              href=${`${TOOLSETS_REPO_URL}#contribute`}
               target="_blank"
               rel="noopener noreferrer"
             >

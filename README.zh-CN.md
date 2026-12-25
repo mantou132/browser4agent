@@ -66,13 +66,39 @@
 
 </details>
 
-## 页面工具
+## 页面工具（Page Tools）
 
-页面工具是运行在当前标签页上下文中的站点专属能力：
+页面工具是运行在当前标签页上下文中的站点专属能力。一个工具集可以包含某个网站或工作流的一组工具；只有当前标签页 URL 匹配工具声明的 `@pattern` 时，Agent 才会看到对应工具。
 
-- **订阅工具集** —— 在扩展内置的市场订阅、通过 `browser4agent --subscribe-toolset` 订阅，或在设置里粘贴任意 URL，可用工具会按标签页 URL 自动筛选。
-- **搭配配套 Skill** —— 社区工具集与配套 Skill 维护在 [browser4agent-toolsets](https://github.com/mantou132/browser4agent-toolsets)（可通过 `npx skills add mantou132/browser4agent-toolsets` 安装 `gemini-task`、`google-flow` 等多步工作流），所有提交都在公开 PR 中审核。
-- **支持 WebMCP** —— 站点通过 [WebMCP API][webmcp] 主动注册的工具也会自动发现并调用。
+### 先试用一个页面工具
+
+例如，获取 YouTube 视频字幕：
+
+1. 在扩展的**工具集市场**订阅 **YouTube Tools**，或者运行 `browser4agent --subscribe-toolset "YouTube Tools"`。
+2. 在 Browser4Agent 连接的浏览器中打开 YouTube 视频页面。读取字幕时，请保持该标签页可见并处于活动状态。
+3. 对 Agent 说：「使用 `get_transcript` 获取当前标签页视频的字幕，然后按时间戳总结主要内容。」
+
+Agent 会调用页面工具并获得结构化字幕数据，不必自己解析整个页面。工具会根据 URL 的 `@pattern` 自动匹配并发现。
+
+### 创建并分享自己的页面工具
+
+当某个网站缺少你需要的能力时，可以自己制作工具集：
+
+1. 在 [社区工具集仓库](https://github.com/mantou132/browser4agent-toolsets) 的 `toolsets/` 目录下新增 JavaScript 或 TypeScript 文件。每个导出的函数都会成为一个工具，需要用 JSDoc 写明工具描述和 `@pattern`。
+2. 先在本地安装测试，不需要发布：
+   ```bash
+   browser4agent --install-toolset ./toolsets/my-site.js
+   ```
+   也可以在扩展设置页使用 **Import Local File**。修改文件后再次运行 CLI 命令即可更新本地工具集。
+3. 打开 URL 匹配的网页，让 Agent 调用这个工具，确认返回的数据正确且简洁。
+4. 准备分享时，向社区仓库提交 Pull Request。CI 会校验工具集；PR 合并后，工具集会自动同步到 Page Tools 市场。
+
+文件格式、本地测试、审核要求以及可选的配套 Skill，见[工具集贡献指南](https://github.com/mantou132/browser4agent-toolsets#contribute)。
+
+### 配套 Skill 与 WebMCP
+
+- **配套 Skill** 用来描述多步骤工作流或领域约束，可以与页面工具组合使用。可以浏览 [browser4agent-toolsets](https://github.com/mantou132/browser4agent-toolsets) 的 `skills/` 目录，或通过 `npx skills add mantou132/browser4agent-toolsets` 安装。Skill 通过 Skills CLI 单独分发，不属于工具集市场。
+- **WebMCP**：网站通过 [WebMCP API][webmcp] 暴露的工具也可以被发现和调用。
 
 ![Agent 通过 get_transcript 页面工具总结当前标签页里的 YouTube 演讲](./docs/page-tools.png)
 

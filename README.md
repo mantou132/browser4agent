@@ -68,11 +68,37 @@ Only one browser or profile is active at a time (on `127.0.0.1:39271`); other op
 
 ## Page tools
 
-Page tools are site-specific capabilities that run in the context of the current tab.
+Page tools are site-specific capabilities that run in the context of the current tab. A toolset groups related tools for a site or workflow. Each tool is offered only when the current tab matches its URL pattern.
 
-- **Subscribe to toolsets** from the in-extension marketplace, via `browser4agent --subscribe-toolset`, or by pasting a toolset URL in settings. Available tools are filtered by the current tab's URL.
-- **Pair with companion Skills** from [browser4agent-toolsets](https://github.com/mantou132/browser4agent-toolsets) (`npx skills add mantou132/browser4agent-toolsets`) for multi-step workflows such as `gemini-task` and `google-flow`. Community toolsets and skills are reviewed through public pull requests.
-- **Use WebMCP** when a site exposes its own tools through the [WebMCP API][webmcp].
+### Try a Page Tool
+
+For example, to get a YouTube video's transcript:
+
+1. Subscribe to **YouTube Tools** in the extension's **Toolset Market**, or run `browser4agent --subscribe-toolset "YouTube Tools"`.
+2. Open a YouTube watch page in the browser connected to browser4agent. Keep that tab visible and active while the transcript is read.
+3. Ask your agent: "Use `get_transcript` to read the transcript of the video in my active tab, then summarize its main points with timestamps."
+
+The agent can call the page tool and receive structured transcript data instead of having to inspect the whole page. Tools are discovered automatically on pages whose URLs match their `@pattern`.
+
+### Build and share your own Page Tools
+
+You can create a toolset for a site that does not have the capability you need:
+
+1. Add a JavaScript or TypeScript file under `toolsets/` in the [community toolsets repository](https://github.com/mantou132/browser4agent-toolsets). Each exported function becomes a tool; document it with JSDoc, including a description and an `@pattern`.
+2. Test it locally without publishing:
+   ```bash
+   browser4agent --install-toolset ./toolsets/my-site.js
+   ```
+   Alternatively, use **Import Local File** in Extension Options. After editing the file, run the CLI command again to update the local toolset.
+3. Open a page matching the tool's URL pattern and ask your agent to call the tool. Check that it returns the expected, compact structured data.
+4. When it is ready to share, open a pull request against the community repository. CI validates the toolset; once the PR is merged, the toolset is automatically synced to the Toolset Market.
+
+See the [contribution guide](https://github.com/mantou132/browser4agent-toolsets#contribute) for the file format, testing steps, review guidelines, and optional companion Skills.
+
+### Companion Skills and WebMCP
+
+- **Companion Skills** describe multi-step workflows or domain-specific guardrails that complement page tools. Browse the `skills/` directory in [browser4agent-toolsets](https://github.com/mantou132/browser4agent-toolsets), or install one with `npx skills add mantou132/browser4agent-toolsets`. Skills are distributed through the Skills CLI, separately from the Toolset Market.
+- **WebMCP** tools exposed by a site through the [WebMCP API][webmcp] can also be discovered and called.
 
 ![An agent summarizing the YouTube talk in the current tab with the get_transcript page tool](./docs/page-tools.png)
 
