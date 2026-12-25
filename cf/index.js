@@ -44,9 +44,34 @@ const sanitizeInput = (input = {}) => ({
   name: typeof input.name === 'string' ? input.name : '',
   description: typeof input.description === 'string' ? input.description : '',
   icon: typeof input.icon === 'string' ? input.icon : '',
-  author: { name: input.author?.name || '', email: input.author?.email || '' },
+  author: {
+    name: typeof input.author?.name === 'string' ? input.author.name : '',
+    email: typeof input.author?.email === 'string' ? input.author.email : '',
+  },
   tools: Array.isArray(input.tools) ? input.tools : [],
 });
+
+const TOOLSET_NAME_RE = /^[\p{L}\p{N}][\p{L}\p{N} _.-]{0,79}$/u;
+const MAX_DESCRIPTION_LENGTH = 1000;
+const MAX_ICON_LENGTH = 2048;
+const MAX_AUTHOR_NAME_LENGTH = 100;
+const MAX_AUTHOR_EMAIL_LENGTH = 200;
+const MAX_TOOLS = 100;
+
+const validateInput = (input) => {
+  if (!TOOLSET_NAME_RE.test(input.name) || input.name !== input.name.trim()) {
+    return 'invalid toolset name';
+  }
+  if (input.description.length > MAX_DESCRIPTION_LENGTH) return 'description too long';
+  if (input.icon.length > MAX_ICON_LENGTH) return 'icon too long';
+  if (input.author.name.length > MAX_AUTHOR_NAME_LENGTH) return 'author name too long';
+  if (input.author.email.length > MAX_AUTHOR_EMAIL_LENGTH) return 'author email too long';
+  if (input.tools.length > MAX_TOOLS) return 'too many tools';
+  if (input.tools.some((tool) => !tool || typeof tool !== 'object' || typeof tool.name !== 'string' || !tool.name)) {
+    return 'each tool must have a name';
+  }
+  return '';
+};
 
 const serialize = ({ ownerHash: _ownerHash, ...rest } = {}) => rest;
 const PATTERN_HOST_RE = /^[a-z*{}?+-]+:\/\/(?:[^/@]*@)?([^/?#:]+)/i;
@@ -154,6 +179,8 @@ const router = [
       if (!input.name || isReservedName(input.name)) {
         return Response.json({ error: 'invalid toolset name' }, { status: 400 });
       }
+      const error = validateInput(input);
+      if (error) return Response.json({ error }, { status: 400 });
       if (await env.MARKET_KV.get(input.name)) {
         return Response.json({ error: 'toolset already exists' }, { status: 409 });
       }
@@ -238,6 +265,8 @@ const router = [
       if (input.name !== existing.name) {
         return Response.json({ error: 'toolset name must match' }, { status: 400 });
       }
+      const error = validateInput(input);
+      if (error) return Response.json({ error }, { status: 400 });
       const stored = {
         ...input,
         installCount: existing.installCount,
