@@ -23,13 +23,13 @@ export class AppToolsetCardElement extends GemElement {
           </div>
         </div>
         <p class="m-0 line-clamp-3 flex-1 text-[13.5px] leading-relaxed text-zinc-500">${ts.description}</p>
-<div v-if=${!!ts.hosts?.length} class="flex min-w-0 items-start gap-2">
+        <div v-if=${!!ts.hosts?.length} class="flex min-w-0 items-start gap-2">
           <span class="shrink-0 pt-0.5 text-[11px] text-zinc-400">${i18n.get('marketHostsLabel')}</span>
           <div class="flex min-w-0 flex-wrap gap-1.5">
             ${ts.hosts.slice(0, 3).map((host) => html`<span class="max-w-full break-all rounded-md bg-zinc-50 px-2 py-0.5 font-mono text-[11px] text-zinc-500">${host}</span>`)}
             ${ts.hosts.length > 3 ? html`<span class="rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] text-zinc-500">+${ts.hosts.length - 3}</span>` : ''}
           </div>
-                </div>
+        </div>
 
         <div class="flex items-center justify-between border-t border-zinc-100 pt-3 text-xs text-zinc-400">
           <span class="rounded-full bg-zinc-100 px-2.5 py-0.5 font-medium text-zinc-800">
