@@ -19,7 +19,7 @@ export class AppToolsetCardElement extends GemElement {
           </span>
           <div class="min-w-0">
             <div class="truncate text-[15px] font-semibold leading-snug text-zinc-900">${ts.name}</div>
-            ${ts.author?.name ? html`<div class="mt-0.5 truncate text-xs text-zinc-400">${ts.author.name}</div>` : ''}
+            <div v-if=${!!ts.author?.name} class="mt-0.5 truncate text-xs text-zinc-400">${ts.author.name}</div>
           </div>
         </div>
         <p class="m-0 line-clamp-3 flex-1 text-[13.5px] leading-relaxed text-zinc-500">${ts.description}</p>
