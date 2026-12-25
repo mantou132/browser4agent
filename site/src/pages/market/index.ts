@@ -26,7 +26,8 @@ export default class MarketPage extends GemElement {
           (ts) =>
             ts.name.toLowerCase().includes(q) ||
             ts.description.toLowerCase().includes(q) ||
-            ts.author?.name?.toLowerCase().includes(q),
+            ts.author?.name?.toLowerCase().includes(q) ||
+            (ts.hosts ?? []).some((host) => host.toLowerCase().includes(q)),
         )
       : all;
 
