@@ -66,13 +66,24 @@
 
 </details>
 
-## 页面工具
+## 页面工具（Page Tools）
 
-页面工具是运行在当前标签页上下文中的站点专属能力：
+页面工具是运行在当前标签页上下文中的站点专属能力。一个工具集可以包含某个网站或工作流的一组工具；只有当前标签页 URL 匹配工具声明的 `@pattern` 时，Agent 才会看到对应工具。
 
-- **订阅工具集** —— 在扩展内置的市场订阅、通过 `browser4agent --subscribe-toolset` 订阅，或在设置里粘贴任意 URL，可用工具会按标签页 URL 自动筛选。
-- **搭配配套 Skill** —— 社区工具集与配套 Skill 维护在 [browser4agent-toolsets](https://github.com/mantou132/browser4agent-toolsets)（可通过 `npx skills add mantou132/browser4agent-toolsets` 安装 `gemini-task`、`google-flow` 等多步工作流），所有提交都在公开 PR 中审核。
-- **支持 WebMCP** —— 站点通过 [WebMCP API][webmcp] 主动注册的工具也会自动发现并调用。
+### 先试用一个页面工具
+
+例如，获取 YouTube 视频字幕：
+
+1. 在扩展的**工具集市场**订阅 **YouTube Tools**，或者运行 `browser4agent --subscribe-toolset "YouTube Tools"`。
+2. 在 Browser4Agent 连接的浏览器中打开 YouTube 视频页面。读取字幕时，请保持该标签页可见并处于活动状态。
+3. 对 Agent 说：「总结一下这个 YouTube 视频。」
+
+Agent 会调用页面工具并获得结构化字幕数据，不必自己解析整个页面。工具会根据 URL 的 `@pattern` 自动匹配并发现。
+
+### 配套 Skill 与 WebMCP
+
+- **配套 Skill** 用来描述多步骤工作流或领域约束，可以与页面工具组合使用。可以浏览 [browser4agent-toolsets](https://github.com/mantou132/browser4agent-toolsets) 的 `skills/` 目录，或通过 `npx skills add mantou132/browser4agent-toolsets` 安装。Skill 通过 Skills CLI 单独分发，不属于工具集市场。
+- **WebMCP**：网站通过 [WebMCP API][webmcp] 暴露的工具也可以被发现和调用。
 
 ![Agent 通过 get_transcript 页面工具总结当前标签页里的 YouTube 演讲](./docs/page-tools.png)
 
@@ -138,5 +149,7 @@ Browser for AI Agent 仅为提供核心能力（MCP 浏览器自动化）而处�
 - **没有任何统计或遥测。**
 - Native Host 不发起任何网络请求。它的本地日志（应用数据目录下的 `logs/browser4agent.YYYY-MM-DD.log`，按天滚动，保留最近 7 天）只记录连接事件，从不记录页面数据。
 - 扩展只会访问工具集市场（浏览、订阅、点赞、发布工具集）和你订阅的工具集 URL，且不携带 Cookie。访问市场时会附带一个安装时本地生成的匿名随机 ID，用于点赞和校验谁可以更新已发布的工具集；市场只保存它的 SHA-256 哈希，并且只针对你发布过的工具集。
+
+想为社区贡献页面工具？请查看[工具集贡献指南](https://github.com/mantou132/browser4agent-toolsets#contribute)。
 
 [webmcp]: https://webmachinelearning.github.io/webmcp/

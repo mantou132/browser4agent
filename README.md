@@ -68,11 +68,22 @@ Only one browser or profile is active at a time (on `127.0.0.1:39271`); other op
 
 ## Page tools
 
-Page tools are site-specific capabilities that run in the context of the current tab.
+Page tools are site-specific capabilities that run in the context of the current tab. A toolset groups related tools for a site or workflow. Each tool is offered only when the current tab matches its URL pattern.
 
-- **Subscribe to toolsets** from the in-extension marketplace, via `browser4agent --subscribe-toolset`, or by pasting a toolset URL in settings. Available tools are filtered by the current tab's URL.
-- **Pair with companion Skills** from [browser4agent-toolsets](https://github.com/mantou132/browser4agent-toolsets) (`npx skills add mantou132/browser4agent-toolsets`) for multi-step workflows such as `gemini-task` and `google-flow`. Community toolsets and skills are reviewed through public pull requests.
-- **Use WebMCP** when a site exposes its own tools through the [WebMCP API][webmcp].
+### Try a Page Tool
+
+For example, to get a YouTube video's transcript:
+
+1. Subscribe to **YouTube Tools** in the extension's **Toolset Market**, or run `browser4agent --subscribe-toolset "YouTube Tools"`.
+2. Open a YouTube watch page in the browser connected to browser4agent. Keep that tab visible and active while the transcript is read.
+3. Ask your agent: "Summarize this YouTube video."
+
+The agent can call the page tool and receive structured transcript data instead of having to inspect the whole page. Tools are discovered automatically on pages whose URLs match their `@pattern`.
+
+### Companion Skills and WebMCP
+
+- **Companion Skills** describe multi-step workflows or domain-specific guardrails that complement page tools. Browse the `skills/` directory in [browser4agent-toolsets](https://github.com/mantou132/browser4agent-toolsets), or install one with `npx skills add mantou132/browser4agent-toolsets`. Skills are distributed through the Skills CLI, separately from the Toolset Market.
+- **WebMCP** tools exposed by a site through the [WebMCP API][webmcp] can also be discovered and called.
 
 ![An agent summarizing the YouTube talk in the current tab with the get_transcript page tool](./docs/page-tools.png)
 
@@ -140,6 +151,8 @@ Browser for AI Agent processes browser data only to provide its core features â€
 - The extension contacts only the toolset market (listing, subscribing, liking and publishing toolsets) and the URLs of toolsets you subscribe to, without cookies. Market requests carry an anonymous random ID generated on install, used for likes and to verify who may update a published toolset; the market stores only its SHA-256 hash, and only for toolsets you publish.
 
 [webmcp]: https://webmachinelearning.github.io/webmcp/
+
+Want to contribute a Page Tool? See the [community contribution guide](https://github.com/mantou132/browser4agent-toolsets#contribute).
 
 ---
 

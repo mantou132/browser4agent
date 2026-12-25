@@ -12,7 +12,7 @@ import { getToolsetId } from '../shared/toolsets.js';
 
 setPageI18n('marketTitle');
 
-const TOOLSETS_REPO_URL = 'https://github.com/mantou132/browser4agent-toolsets';
+const TOOLSETS_REPO_URL = 'https://github.com/mantou132/browser4agent-toolsets#contribute';
 
 const style = css`
   :scope {
