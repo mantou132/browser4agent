@@ -80,21 +80,6 @@ For example, to get a YouTube video's transcript:
 
 The agent can call the page tool and receive structured transcript data instead of having to inspect the whole page. Tools are discovered automatically on pages whose URLs match their `@pattern`.
 
-### Build and share your own Page Tools
-
-You can create a toolset for a site that does not have the capability you need:
-
-1. Add a JavaScript or TypeScript file under `toolsets/` in the [community toolsets repository](https://github.com/mantou132/browser4agent-toolsets). Each exported function becomes a tool; document it with JSDoc, including a description and an `@pattern`.
-2. Test it locally without publishing:
-   ```bash
-   browser4agent --install-toolset ./toolsets/my-site.js
-   ```
-   Alternatively, use **Import Local File** in Extension Options. After editing the file, run the CLI command again to update the local toolset.
-3. Open a page matching the tool's URL pattern and ask your agent to call the tool. Check that it returns the expected, compact structured data.
-4. When it is ready to share, open a pull request against the community repository. CI validates the toolset; once the PR is merged, the toolset is automatically synced to the Toolset Market.
-
-See the [contribution guide](https://github.com/mantou132/browser4agent-toolsets#contribute) for the file format, testing steps, review guidelines, and optional companion Skills.
-
 ### Companion Skills and WebMCP
 
 - **Companion Skills** describe multi-step workflows or domain-specific guardrails that complement page tools. Browse the `skills/` directory in [browser4agent-toolsets](https://github.com/mantou132/browser4agent-toolsets), or install one with `npx skills add mantou132/browser4agent-toolsets`. Skills are distributed through the Skills CLI, separately from the Toolset Market.
@@ -166,6 +151,8 @@ Browser for AI Agent processes browser data only to provide its core features â€
 - The extension contacts only the toolset market (listing, subscribing, liking and publishing toolsets) and the URLs of toolsets you subscribe to, without cookies. Market requests carry an anonymous random ID generated on install, used for likes and to verify who may update a published toolset; the market stores only its SHA-256 hash, and only for toolsets you publish.
 
 [webmcp]: https://webmachinelearning.github.io/webmcp/
+
+Want to contribute a Page Tool? See the [community contribution guide](https://github.com/mantou132/browser4agent-toolsets#contribute).
 
 ---
 
