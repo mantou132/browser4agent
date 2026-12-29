@@ -109,6 +109,10 @@ flowchart LR
 
 MCP 连接和命令行 Skill 指向同一个本地 Native Host，通过 Native Messaging 与扩展通信。除页面工具外，Agent 还可以读取页面内容、Cookie、localStorage、页面错误和截图，在标签页或后台执行一次性脚本，以及在 Chromium 上调用 CDP 命令。
 
+### 标签页上限
+
+在专用浏览器中，可在 Native Host 启动环境里将 `B4A_MAX_TABS` 设为正整数，默认不限制。扩展在连接 Host 和新建标签页时统计所有窗口的标签页总数。超限时，扩展优先关闭最久未使用的后台页，跳过固定页、各窗口的活动页和刚创建的页面。**用户原有的后台页也可能被关闭。** 建议根据可用资源和页面负载设置上限，所有任务共享这一额度。
+
 ## 命令行
 
 完成安装后，`browser4agent` 同时也是一个单次调用的 CLI，把工具调用转发到运行中的 Native Host —— 适合脚本、快速验证或通过 CLI Skill 驱动：

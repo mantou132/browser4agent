@@ -109,6 +109,10 @@ flowchart LR
 
 The MCP connection and CLI Skill reach the same local Native Host, which talks to the extension over Native Messaging. Beyond page tools, agents can read page content, cookies, localStorage, errors and screenshots, run one-off tab or background scripts, and send Chromium CDP commands.
 
+### Tab limits
+
+For a dedicated browser, set `B4A_MAX_TABS` to a positive integer in the Native Host's startup environment. The default is unlimited. The extension counts tabs across all windows when the host connects and whenever a tab opens. If over the limit, it closes the least recently used background tabs first, skipping pinned tabs, active tabs and the newly opened tab. This can close user tabs. Choose the limit based on available resources and page load. All tasks share it.
+
 ## CLI
 
 The `browser4agent` CLI forwards a single tool call to the running Native Host. It is useful for shell scripts, quick checks, or agents using the CLI Skill:
