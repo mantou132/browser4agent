@@ -36,12 +36,13 @@ enum LaunchMode {
 
 fn looks_like_browser_launch(args: &[OsString]) -> bool {
     let rest = &args[1..];
-    // CLI invocations always carry a flag (e.g. --tool, --install-toolset foo.json);
-    // browsers only pass extension URLs or Firefox's manifest path + extension id.
-    if rest
-        .iter()
-        .any(|arg| arg.to_str().is_some_and(|s| s.starts_with('-')))
-    {
+    // CLI invocations always start with a flag (e.g. --tool, --install-toolset foo.json).
+    // Browsers pass the extension origin or Firefox's manifest path first, and on
+    // Windows append `--parent-window=<hwnd>`, which must not be mistaken for a flag.
+    let Some(first) = rest.first().and_then(|arg| arg.to_str()) else {
+        return false;
+    };
+    if first.starts_with('-') {
         return false;
     }
     rest.iter().any(|arg| {
@@ -213,6 +214,11 @@ mod tests {
         assert!(looks_like_browser_launch(&os_args(&[
             "browser4agent",
             "chrome-extension://abc/",
+        ])));
+        assert!(looks_like_browser_launch(&os_args(&[
+            "browser4agent",
+            "chrome-extension://abc/",
+            "--parent-window=0",
         ])));
         assert!(looks_like_browser_launch(&os_args(&[
             "browser4agent",
