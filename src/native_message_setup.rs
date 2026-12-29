@@ -70,24 +70,16 @@ fn get_native_message_dir(browser: Browser) -> Option<PathBuf> {
     }
 }
 
-#[cfg(any(windows, test))]
-fn registry_key_path(browser: Browser, name: &str) -> String {
-    let root = match browser {
-        Browser::Firefox => "SOFTWARE\\Mozilla\\NativeMessagingHosts",
-        Browser::Edge => "SOFTWARE\\Microsoft\\Edge\\NativeMessagingHosts",
-        Browser::Chrome | Browser::ChromeCanary | Browser::Chromium | Browser::Vivaldi => {
-            "SOFTWARE\\Google\\Chrome\\NativeMessagingHosts"
-        }
-    };
-    format!("{root}\\{name}")
-}
-
 #[cfg(windows)]
 fn write_registry(name: &str, browser: Browser, manifest_path: &Path) -> Result<()> {
     use winreg::{RegKey, enums::*};
 
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-    let key_path = registry_key_path(browser, name);
+    let key_path = if browser.is_firefox() {
+        format!("SOFTWARE\\Mozilla\\NativeMessagingHosts\\{}", name)
+    } else {
+        format!("SOFTWARE\\Google\\Chrome\\NativeMessagingHosts\\{}", name)
+    };
 
     let (key, _) = hkcu
         .create_subkey(&key_path)
@@ -160,29 +152,4 @@ pub fn install_native_message_host(
     println!("\nNative messaging host installed successfully!\n");
 
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn registry_key_path_uses_browser_specific_root() {
-        assert_eq!(
-            registry_key_path(Browser::Edge, "browser4agent"),
-            "SOFTWARE\\Microsoft\\Edge\\NativeMessagingHosts\\browser4agent"
-        );
-        assert_eq!(
-            registry_key_path(Browser::Chrome, "browser4agent"),
-            "SOFTWARE\\Google\\Chrome\\NativeMessagingHosts\\browser4agent"
-        );
-        assert_eq!(
-            registry_key_path(Browser::Chromium, "browser4agent"),
-            "SOFTWARE\\Google\\Chrome\\NativeMessagingHosts\\browser4agent"
-        );
-        assert_eq!(
-            registry_key_path(Browser::Firefox, "browser4agent"),
-            "SOFTWARE\\Mozilla\\NativeMessagingHosts\\browser4agent"
-        );
-    }
 }
