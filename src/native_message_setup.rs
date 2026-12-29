@@ -74,11 +74,10 @@ fn get_native_message_dir(browser: Browser) -> Option<PathBuf> {
 fn registry_key_path(browser: Browser, name: &str) -> String {
     let root = match browser {
         Browser::Firefox => "SOFTWARE\\Mozilla\\NativeMessagingHosts",
-        Browser::Chrome => "SOFTWARE\\Google\\Chrome\\NativeMessagingHosts",
-        Browser::ChromeCanary => "SOFTWARE\\Google\\Chrome SxS\\NativeMessagingHosts",
-        Browser::Chromium => "SOFTWARE\\Chromium\\NativeMessagingHosts",
         Browser::Edge => "SOFTWARE\\Microsoft\\Edge\\NativeMessagingHosts",
-        Browser::Vivaldi => "SOFTWARE\\Vivaldi\\NativeMessagingHosts",
+        Browser::Chrome | Browser::ChromeCanary | Browser::Chromium | Browser::Vivaldi => {
+            "SOFTWARE\\Google\\Chrome\\NativeMessagingHosts"
+        }
     };
     format!("{root}\\{name}")
 }
@@ -175,6 +174,10 @@ mod tests {
         );
         assert_eq!(
             registry_key_path(Browser::Chrome, "browser4agent"),
+            "SOFTWARE\\Google\\Chrome\\NativeMessagingHosts\\browser4agent"
+        );
+        assert_eq!(
+            registry_key_path(Browser::Chromium, "browser4agent"),
             "SOFTWARE\\Google\\Chrome\\NativeMessagingHosts\\browser4agent"
         );
         assert_eq!(
