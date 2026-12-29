@@ -1,5 +1,5 @@
 use std::{
-    fs,
+    env, fs,
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
@@ -118,27 +118,35 @@ fn setup_claude_code() -> Result<SetupOutcome> {
     })
 }
 
+/// Native Copilot MCP configuration read directly by the Copilot harness.
+/// Falls back to `~/.copilot/mcp-config.json` when `COPILOT_HOME` is unset.
+fn copilot_mcp_config_path() -> Option<PathBuf> {
+    if let Some(home) = env::var_os("COPILOT_HOME").filter(|value| !value.is_empty()) {
+        return Some(PathBuf::from(home).join("mcp-config.json"));
+    }
+    dirs::home_dir().map(|home| home.join(".copilot/mcp-config.json"))
+}
+
 fn setup_vscode() -> Result<SetupOutcome> {
     let cmd = platform_cmd("code");
     if !cmd_succeeds(&cmd, &["--version"]) {
         return Ok(SetupOutcome::NotInstalled);
     }
-    let config_path = dirs::config_dir()
-        .map(|p| p.join("Code/User/mcp.json"))
-        .unwrap_or_else(|| PathBuf::from("mcp.json"));
+    let config_path = copilot_mcp_config_path()
+        .ok_or_else(|| anyhow::anyhow!("failed to resolve home directory"))?;
     update_json_config(&config_path, |json| {
-        // VS Code uses "servers" in current versions and "mcpServers" in older
-        // ones; keep whichever the existing file already uses.
-        let key = if json.get("servers").is_some() || json.get("mcpServers").is_none() {
-            "servers"
-        } else {
-            "mcpServers"
-        };
-        if json.get(key).is_none() {
-            json[key] = json!({});
+        // Portable Copilot config uses top-level "mcpServers".
+        if json.get("mcpServers").is_none() {
+            json["mcpServers"] = json!({});
         }
-        json[key][SERVER_NAME] = json!({ "type": "http", "url": url() });
+        json["mcpServers"][SERVER_NAME] = json!({ "type": "http", "url": url() });
     })?;
+    // Remove the legacy VS Code profile entry so the migration dashboard
+    // does not keep prompting to migrate it.
+    if let Some(legacy_path) = dirs::config_dir().map(|p| p.join("Code/User/mcp.json")) {
+        let _ = remove_nested_key(&legacy_path, "servers", SERVER_NAME);
+        let _ = remove_nested_key(&legacy_path, "mcpServers", SERVER_NAME);
+    }
     Ok(SetupOutcome::Configured)
 }
 
@@ -230,15 +238,17 @@ pub fn uninstall_mcp() -> Result<()> {
     );
     uninstall_via_cli("Antigravity", "agy", &["mcp", "remove", SERVER_NAME]);
 
-    let vscode_path = dirs::config_dir().map(|p| p.join("Code/User/mcp.json"));
-    if let Some(path) = vscode_path {
-        // VS Code's mcp.json may use either "servers" or "mcpServers" depending on
-        // version.
-        let removed = remove_nested_key(&path, "servers", SERVER_NAME)?
-            | remove_nested_key(&path, "mcpServers", SERVER_NAME)?;
-        if removed {
-            println!("MCP removed for VS Code");
-        }
+    let mut vscode_removed = false;
+    if let Some(path) = copilot_mcp_config_path() {
+        vscode_removed |= remove_nested_key(&path, "mcpServers", SERVER_NAME)?;
+    }
+    if let Some(path) = dirs::config_dir().map(|p| p.join("Code/User/mcp.json")) {
+        // Clean up legacy VS Code profile entries.
+        vscode_removed |= remove_nested_key(&path, "servers", SERVER_NAME)?;
+        vscode_removed |= remove_nested_key(&path, "mcpServers", SERVER_NAME)?;
+    }
+    if vscode_removed {
+        println!("MCP removed for VS Code");
     }
 
     if let Some(home) = dirs::home_dir() {
