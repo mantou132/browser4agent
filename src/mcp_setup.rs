@@ -57,6 +57,9 @@ fn update_json_config(path: &Path, mutator: impl FnOnce(&mut Value)) -> Result<b
         .flatten()
         .unwrap_or_else(|| json!({}));
     mutator(&mut json);
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
     fs::write(path, serde_json::to_string_pretty(&json)?)?;
     Ok(true)
 }
@@ -123,23 +126,20 @@ fn setup_vscode() -> Result<SetupOutcome> {
     let config_path = dirs::config_dir()
         .map(|p| p.join("Code/User/mcp.json"))
         .unwrap_or_else(|| PathBuf::from("mcp.json"));
-    if file_already_configured(&config_path)? {
-        return Ok(SetupOutcome::Configured);
-    }
-    let arg = format!(
-        r#"{{"name":"{SERVER_NAME}","type":"http","url":"{}"}}"#,
-        url()
-    );
-    let ok = Command::new(&cmd)
-        .arg("--add-mcp")
-        .arg(arg)
-        .status()?
-        .success();
-    Ok(if ok {
-        SetupOutcome::Configured
-    } else {
-        SetupOutcome::Failed
-    })
+    update_json_config(&config_path, |json| {
+        // VS Code uses "servers" in current versions and "mcpServers" in older
+        // ones; keep whichever the existing file already uses.
+        let key = if json.get("servers").is_some() || json.get("mcpServers").is_none() {
+            "servers"
+        } else {
+            "mcpServers"
+        };
+        if json.get(key).is_none() {
+            json[key] = json!({});
+        }
+        json[key][SERVER_NAME] = json!({ "type": "http", "url": url() });
+    })?;
+    Ok(SetupOutcome::Configured)
 }
 
 fn setup_cursor() -> Result<SetupOutcome> {
