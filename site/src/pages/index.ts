@@ -79,12 +79,12 @@ export default class HomePage extends GemElement {
               >
                 ${i18n.get('heroInstall')}
               </a>
-              <gem-link
+              <dy-link
                 class="inline-flex items-center rounded-xl border border-zinc-300 bg-white px-4.5 py-2.5 text-sm font-semibold text-zinc-900 transition hover:border-zinc-900"
                 path="/market"
               >
                 ${i18n.get('heroMarket')}
-              </gem-link>
+              </dy-link>
               <a
                 class="inline-flex items-center rounded-xl border border-zinc-300 bg-white px-4.5 py-2.5 text-sm font-semibold text-zinc-900 transition hover:border-zinc-900"
                 href=${REPO_URL}
@@ -174,12 +174,12 @@ export default class HomePage extends GemElement {
               <h2 class="text-2xl font-bold tracking-tight text-zinc-900 md:text-3xl">${i18n.get('featuredTitle')}</h2>
               <p class="mt-1.5 text-[15px] text-zinc-500">${i18n.get('featuredSub')}</p>
             </div>
-            <gem-link
+            <dy-link
               class="whitespace-nowrap text-sm font-semibold text-teal-700 hover:underline"
               path="/market"
             >
               ${i18n.get('featuredAll')} →
-            </gem-link>
+            </dy-link>
           </div>
           <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             ${featured.map((ts) => html`<app-toolset-card .toolset=${ts}></app-toolset-card>`)}
@@ -213,12 +213,12 @@ export default class HomePage extends GemElement {
               <h2 class="text-2xl font-bold tracking-tight text-zinc-900 md:text-3xl">${i18n.get('benchTitle')}</h2>
               <p class="mt-1.5 text-[15px] text-zinc-500">${i18n.get('benchSub')}</p>
             </div>
-            <gem-link
+            <dy-link
               class="whitespace-nowrap text-sm font-semibold text-teal-700 hover:underline"
               path="/compare"
             >
               ${i18n.get('benchFullLink')} →
-            </gem-link>
+            </dy-link>
           </div>
           <div class="grid gap-4 lg:grid-cols-3">
             ${BENCHMARKS.map((b) => {

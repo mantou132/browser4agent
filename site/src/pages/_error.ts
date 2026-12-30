@@ -15,18 +15,18 @@ export default class ErrorPage extends GemElement {
         <h1 class="my-2 text-2xl font-bold text-zinc-900">${this.data?.message || i18n.get('errorHeading')}</h1>
         <p class="mb-6 text-zinc-500">${i18n.get('errorDesc')}</p>
         <div class="inline-flex gap-2.5">
-          <gem-link
+          <dy-link
             class="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-zinc-800"
             path="/"
           >
             ${i18n.get('backHome')}
-          </gem-link>
-          <gem-link
+          </dy-link>
+          <dy-link
             class="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-900 transition hover:border-zinc-900"
             path="/market"
           >
             ${i18n.get('navMarket')}
-          </gem-link>
+          </dy-link>
         </div>
       </main>
       <app-site-footer></app-site-footer>
