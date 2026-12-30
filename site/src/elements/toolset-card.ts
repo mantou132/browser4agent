@@ -9,7 +9,7 @@ export class AppToolsetCardElement extends GemElement {
     const ts = this.toolset;
     if (!ts) return html``;
     return html`
-      <gem-link
+      <dy-link
         class="flex h-full flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4.5 text-zinc-900 transition hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-md"
         path=${`/market/${encodeURIComponent(ts.name)}`}
       >
@@ -37,7 +37,7 @@ export class AppToolsetCardElement extends GemElement {
           </span>
           <span>${i18n.get('installsCount', String(ts.installCount))} · ${i18n.get('viewDetails')} →</span>
         </div>
-      </gem-link>
+      </dy-link>
     `;
   };
 }

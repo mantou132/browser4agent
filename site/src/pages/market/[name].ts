@@ -71,9 +71,9 @@ export default class ToolsetDetailPage extends GemElement {
       <div class="flex min-h-screen flex-col">
         <app-site-nav></app-site-nav>
         <main class="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-5 px-4 pt-7 pb-14 sm:gap-6 sm:px-5 sm:pt-9 sm:pb-18">
-          <gem-link class="text-[13.5px] font-semibold text-teal-700 hover:underline" path="/market">
+          <dy-link class="text-[13.5px] font-semibold text-teal-700 hover:underline" path="/market">
             ← ${i18n.get('backToMarket')}
-          </gem-link>
+          </dy-link>
 
           <section class="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-6.5">
             <div class="flex items-start gap-3.5 sm:items-center sm:gap-4">

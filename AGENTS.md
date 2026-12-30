@@ -11,7 +11,7 @@
 
 1. `src/` 是 Rust Native Host + MCP Server
 2. `extension/` 是浏览器扩展，基于 Gem + duoyun-ui
-3. `site/` 是 Gemkit 官网，页面在 `site/src/pages/`，导航在 `site/src/elements/site-nav.ts`，客户端入口在 `site/src/app.client.ts`
+3. `site/` 是 Gemkit 官网，页面在 `site/src/pages/`，导航在 `site/src/elements/site-nav.ts`
 
 ## 运行路径
 
