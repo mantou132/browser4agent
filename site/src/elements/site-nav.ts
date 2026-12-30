@@ -1,3 +1,4 @@
+import { matchPath } from '@mantou/gem';
 import { languages, localizePath } from '$gemkit/i18n';
 import { REPO_URL } from '../lib/extension-store';
 
@@ -13,7 +14,7 @@ export class AppSiteNavElement extends GemElement {
     const lang = i18n.currentLanguage;
     const path = routeStore.path;
     const isHome = !this.error && path === '/';
-    const isMarket = !this.error && path.startsWith('/market');
+    const marketPattern = this.error ? '' : '/market/*';
 
     return html`
       <header class="sticky top-0 z-20 border-b border-zinc-200 bg-white/85 backdrop-blur-md">
@@ -42,17 +43,14 @@ export class AppSiteNavElement extends GemElement {
                   `
                 : ''
             }
-            <gem-link
-              class=${
-                isMarket
-                  ? 'whitespace-nowrap font-semibold text-zinc-900'
-                  : 'whitespace-nowrap text-zinc-500 transition hover:text-zinc-900'
-              }
+            <gem-active-link
+              class="whitespace-nowrap text-zinc-500 transition hover:text-zinc-900 [&:state(active)]:font-semibold [&:state(active)]:text-zinc-900"
               path="/market"
-              aria-current=${isMarket ? 'page' : 'false'}
+              pattern=${marketPattern}
+              aria-current=${marketPattern && matchPath(marketPattern, path) ? 'page' : 'false'}
             >
               ${i18n.get('navMarket')}
-            </gem-link>
+            </gem-active-link>
             <a
               class="hidden text-zinc-500 transition hover:text-zinc-900 md:inline"
               href=${REPO_URL}
