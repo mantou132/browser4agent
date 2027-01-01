@@ -204,7 +204,7 @@
     "message": "工具集可以是 JSON、JS 或 TS 文件；每个工具包含 name、description、execute、inputSchema、pattern 等字段"
   },
   "nativeHostPrivacy": {
-    "message": "该程序是浏览器与 AI Agent 通信的本地服务，不会收集或上传任何数据。"
+    "message": "浏览器桥接服务在本地与 Agent 通信。它会下载公开工具集索引，但不会将标签页 URL 发送给市场。"
   },
   "needHelp": {
     "message": "需要帮助？"
@@ -458,8 +458,8 @@
   "allReleases": {
     "message": "查看所有平台和版本"
   },
-  "installWithWinget": {
-    "message": "通过 WinGet 安装"
+  "installWithScoop": {
+    "message": "通过 Scoop 安装"
   },
   "hostStatusActive": {
     "message": "已激活"
