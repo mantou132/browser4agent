@@ -15,7 +15,7 @@
 
 ## 为什么选择 browser4agent
 
-- **写一次，跨 Agent 复用。** 将脚本包装为有名称、参数 Schema 和 URL 匹配规则的页面工具，直接返回结构化数据，不必让 Agent 每次重新分析 DOM。[基于快照的实测](./docs/comparison.md#verified-token-benchmarks)中，相应工作流较 Playwright MCP 最高减少了 78% 的输出 Token；没有测试等价的手写脚本。
+- **写一次，跨 Agent 复用。** 将经过测试的脚本包装为有名称、参数 Schema 和 URL 匹配规则的页面工具。探索 DOM、编写和调试脚本的时间与 Token 成本只需投入一次，即可由不同用户、Agent 和会话共同复用。[基于快照的实测](./docs/comparison.md#verified-token-benchmarks)中，特定工作流较 Playwright MCP 最高减少了 78% 的工具输出 Token。
 - **不挑 Agent，不挑浏览器。** 支持 MCP 的直接接入，不支持的通过命令行 Skill 接入；支持 Chrome、Edge、Firefox，不被厂商绑定，也不用换独立 AI 浏览器。
 - **你真实的、已登录的浏览器。** Agent 直接在你的标签页里、用你的登录状态工作，不用在无头浏览器里重新登录。
 - **为前端开发者打造。** 页面错误、Cookie、localStorage、截图，以及 Chrome DevTools Protocol，可获取网络响应体、做底层调试（[实战案例](./docs/cases.zh-CN.md)）。
