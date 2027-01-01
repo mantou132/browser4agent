@@ -7,7 +7,7 @@
 [![Firefox Add-ons](https://img.shields.io/badge/Firefox%20Add--ons-install-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/firefox/addon/browser4agent@xianqiao.wang)
 [![GitHub Release](https://img.shields.io/github/v/release/mantou132/browser4agent?style=for-the-badge&logo=github&color=181717)](https://github.com/mantou132/browser4agent/releases/latest)
 
-**Reusable browser tools for any AI agent.** Claude Code, Codex, Cursor, VS Code, Zed and Antigravity connect through MCP or a CLI Skill to your real Chrome, Edge or Firefox tabs. Turn site-specific scripts into Page Tools — Tampermonkey for the AI era.
+**Let any AI agent control your real browser.** Claude Code, Codex, Cursor, VS Code, Zed and Antigravity can navigate, click, fill forms, read content and run scripts in your logged-in Chrome, Edge or Firefox tabs via local MCP or CLI Skill. Package repeated workflows as reusable Page Tools — Tampermonkey for the AI era.
 
 ![Claude Code driving the browser via browser4agent](./docs/preview.png)
 
