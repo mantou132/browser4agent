@@ -306,8 +306,8 @@ export default class HomePage extends GemElement {
                 <app-cmd command="brew install mantou132/tap/browser4agent"></app-cmd>
                 <details class="mt-3 text-[13px] text-zinc-500">
                   <summary class="cursor-pointer font-medium">${i18n.get('step2More')}</summary>
-                  <app-cmd command="winget install --id Mantou.Browser4Agent --exact"></app-cmd>
-                  <app-cmd command="cargo install browser4agent"></app-cmd>
+                  <app-cmd command="scoop bucket add mantou132 https://github.com/mantou132/scoop-bucket"></app-cmd>
+                  <app-cmd command="scoop install browser4agent"></app-cmd>
                   <div class="mt-2.5 flex flex-wrap gap-3 text-xs font-medium text-teal-700">
                     <a class="hover:underline" href=${`${DOWNLOAD_URL}/browser4agent-aarch64-apple-darwin.tar.gz`}>macOS arm64</a>
                     <a class="hover:underline" href=${`${DOWNLOAD_URL}/browser4agent-x86_64-pc-windows-msvc.zip`}>Windows x64</a>
@@ -323,6 +323,7 @@ export default class HomePage extends GemElement {
                 <h3 class="mb-1.5 text-base font-bold text-zinc-900">${i18n.get('step3Title')}</h3>
                 <p class="m-0 text-sm text-zinc-500">${i18n.get('step3Desc')}</p>
                 <app-cmd command="browser4agent"></app-cmd>
+                <app-cmd command="browser4agent --tool list_tabs"></app-cmd>
               </div>
             </div>
           </div>

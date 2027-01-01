@@ -7,7 +7,7 @@
 [![Firefox Add-ons](https://img.shields.io/badge/Firefox%20Add--ons-install-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/firefox/addon/browser4agent@xianqiao.wang)
 [![GitHub Release](https://img.shields.io/github/v/release/mantou132/browser4agent?style=for-the-badge&logo=github&color=181717)](https://github.com/mantou132/browser4agent/releases/latest)
 
-**Let any AI agent use your real browser.** Claude Code, Codex, Cursor, VS Code, Zed and Antigravity connect through MCP or a CLI Skill to Chrome, Edge or Firefox — using your existing tabs and logged-in sessions. Plus page tools: Tampermonkey for the AI era.
+**Let any AI agent control your real browser.** Claude Code, Codex, Cursor, VS Code, Zed and Antigravity can navigate, click, fill forms, read content and run scripts in your logged-in Chrome, Edge or Firefox tabs via local MCP or CLI Skill. Package repeated workflows as reusable Page Tools — Tampermonkey for the AI era.
 
 ![Claude Code driving the browser via browser4agent](./docs/preview.png)
 
@@ -15,7 +15,7 @@
 
 ## Why browser4agent
 
-- **Page tools, shared like userscripts.** Site-specific tools return clean, structured data instead of making an agent parse huge pages. On a ~700-comment Hacker News thread, `get_thread` returns all 719 comments with reply depth in ~84k tokens — vs ~390k for Playwright MCP and ~202k for Chrome DevTools MCP; on a 60-minute YouTube talk, `get_transcript` returns all 1,162 timestamped lines in about a second ([benchmarks](./docs/comparison.md#verified-token-benchmarks)).
+- **Write once, reuse across agents.** A Page Tool wraps a tested script with a name, input schema and URL pattern. Share it to spread the one-time cost of exploring the DOM, writing and debugging scripts across users, agents and sessions, rather than spending time and tokens on that work again. Our [snapshot-based benchmarks](./docs/comparison.md#verified-token-benchmarks) measured up to 78% fewer tool-output tokens than Playwright MCP on selected workflows.
 - **Any agent, any browser.** Works with MCP clients out of the box and via the CLI Skill for agents without MCP; supports Chrome, Edge and Firefox with no vendor lock-in or separate AI browser.
 - **Your real, logged-in browser.** Agents work directly in your open tabs and existing sessions — no re-authenticating in a headless browser.
 - **Built for web developers.** Inspect page errors, cookies, localStorage and screenshots, with Chrome DevTools Protocol access for network bodies and low-level debugging ([case studies](./docs/cases.md)).
@@ -35,14 +35,7 @@ See [How browser4agent compares](./docs/comparison.md) for a side-by-side breakd
    browser4agent
    ```
 
-   **Windows (WinGet):**
-
-   ```powershell
-   winget install --id Mantou.Browser4Agent --exact
-   browser4agent
-   ```
-
-   Or with Scoop:
+   **Windows (Scoop):**
 
    ```powershell
    scoop bucket add mantou132 https://github.com/mantou132/scoop-bucket
@@ -50,9 +43,11 @@ See [How browser4agent compares](./docs/comparison.md) for a side-by-side breakd
    browser4agent
    ```
 
+   Or download the matching Native Host binary from [GitHub Releases](https://github.com/mantou132/browser4agent/releases/latest), extract it, and run it. The initial [WinGet submission](https://github.com/microsoft/winget-pkgs/pull/498583) is still pending.
+
    > The binaries are not code-signed. If you download one directly on macOS and Gatekeeper blocks it, run `xattr -d com.apple.quarantine ./browser4agent` first.
 
-3. In the setup prompt, optionally configure MCP or install the CLI Skill for your agent.
+3. In the setup prompt, optionally configure MCP or install the CLI Skill for your agent. Keep the browser open, then run `browser4agent --tool list_tabs` to verify the connection. Restart or reload your agent session if its new MCP server or Skill does not appear.
 
 <details>
 <summary>Manual extension install and multi-browser notes</summary>
@@ -68,7 +63,7 @@ Only one browser or profile is active at a time (on `127.0.0.1:39271`); other op
 
 ## Page tools
 
-Page tools are site-specific capabilities that run in the context of the current tab. A toolset groups related tools for a site or workflow. Each tool is offered only when the current tab matches its URL pattern.
+Page Tools are site-specific scripts that run in the context of the current tab. Each tool is offered only when the tab matches its URL pattern, so the agent sees a small, relevant schema rather than every installed tool. A toolset groups related tools for a site or workflow. Browse the [Toolset Market](https://browser4agent.xianqiao.wang/market), or package your own repeated scripts using the [contribution guide](https://github.com/mantou132/browser4agent-toolsets#contribute).
 
 ### Try a Page Tool
 
@@ -151,7 +146,8 @@ Load `extension/dist/<browser>` via *Load unpacked* (see the manual install note
 Browser for AI Agent processes browser data only to provide its core features — MCP browser automation. Depending on the user's request, the extension may access tab metadata, page content, cookies, localStorage, page errors, screenshots, and toolset configuration. Data is sent only to the local Native Messaging Host and the user-configured MCP client / AI agent. We do not sell user data, use it for advertising, or use it for unrelated purposes. Only connect AI agents you trust, and only install toolsets you trust.
 
 - **No analytics or telemetry.**
-- The Native Host makes no network requests. Its local logs (`logs/browser4agent.YYYY-MM-DD.log` in the app data directory, rotated daily, keeping the last 7 days) record only connection events, never page data.
+- The Native Host periodically downloads the public toolset index to suggest matching toolsets. It caches that index locally and matches the current hostname on the machine; tab URLs are not sent to the market. Its local logs (`logs/browser4agent.YYYY-MM-DD.log` in the app data directory, rotated daily, keeping the last 7 days) record diagnostic information.
+- Long page snapshots and large tool results may be saved in the local app data `pages/` directory. Files older than 24 hours are pruned on the next save, and at most 50 are retained.
 - The extension contacts only the toolset market (listing, subscribing, liking and publishing toolsets) and the URLs of toolsets you subscribe to, without cookies. Market requests carry an anonymous random ID generated on install, used for likes and to verify who may update a published toolset; the market stores only its SHA-256 hash, and only for toolsets you publish.
 
 [webmcp]: https://webmachinelearning.github.io/webmcp/

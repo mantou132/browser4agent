@@ -30,8 +30,13 @@ export default class InstallFallbackPage extends GemElement {
         </div>
         <div class="mb-4.5 rounded-xl border border-zinc-200 bg-zinc-50 p-5">
           <h2 class="mb-1.5 text-[15px] font-bold text-zinc-900">${i18n.get('step2Title')}</h2>
-          <app-cmd command="brew install mantou132/tap/browser4agent && browser4agent"></app-cmd>
-          <app-cmd command="winget install --id Mantou.Browser4Agent --exact && browser4agent"></app-cmd>
+          <app-cmd command="brew install mantou132/tap/browser4agent"></app-cmd>
+          <app-cmd command="scoop bucket add mantou132 https://github.com/mantou132/scoop-bucket"></app-cmd>
+          <app-cmd command="scoop install browser4agent"></app-cmd>
+          <h2 class="mt-5 mb-1.5 text-[15px] font-bold text-zinc-900">${i18n.get('step3Title')}</h2>
+          <p class="text-[13px] text-zinc-500">${i18n.get('step3Desc')}</p>
+          <app-cmd command="browser4agent"></app-cmd>
+          <app-cmd command="browser4agent --tool list_tabs"></app-cmd>
         </div>
         <p class="text-[13.5px] text-zinc-500">
           ${i18n.get('installSideload')}

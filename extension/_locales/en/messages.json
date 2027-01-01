@@ -204,7 +204,7 @@
     "message": "Toolsets can be JSON, JS, or TS files. Each tool includes name, description, execute, inputSchema, pattern, and related fields."
   },
   "nativeHostPrivacy": {
-    "message": "This program is a local service for communication between the browser and AI Agent. It does not collect or upload data."
+    "message": "The browser bridge communicates locally with the connected AI Agent. It downloads the public toolset index, but does not send tab URLs to the market."
   },
   "needHelp": {
     "message": "Need help?"
@@ -458,8 +458,8 @@
   "allReleases": {
     "message": "All platforms & versions"
   },
-  "installWithWinget": {
-    "message": "Install with WinGet"
+  "installWithScoop": {
+    "message": "Install with Scoop"
   },
   "hostStatusActive": {
     "message": "Active"

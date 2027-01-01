@@ -7,7 +7,7 @@
 [![Firefox Add-ons](https://img.shields.io/badge/Firefox%20Add--ons-install-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/firefox/addon/browser4agent@xianqiao.wang)
 [![GitHub Release](https://img.shields.io/github/v/release/mantou132/browser4agent?style=for-the-badge&logo=github&color=181717)](https://github.com/mantou132/browser4agent/releases/latest)
 
-**让任何 AI Agent 使用你真实的浏览器。** Claude Code、Codex、Cursor、VS Code、Zed、Antigravity 通过 MCP 或命令行 Skill 连接 Chrome、Edge、Firefox，直接使用你已登录的会话。还有页面工具：AI 时代的油猴脚本。
+**让任何 AI Agent 操作你的真实浏览器。** Claude Code、Codex、Cursor、VS Code、Zed、Antigravity 通过本地 MCP 或命令行 Skill，在你已登录的 Chrome、Edge、Firefox 标签页中打开网页、点击、填表、读取内容和执行脚本。将重复的工作流封装成可复用的 Page Tools——AI 时代的油猴脚本。
 
 ![Claude Code 通过 browser4agent 操控浏览器](./docs/preview.png)
 
@@ -15,7 +15,7 @@
 
 ## 为什么选择 browser4agent
 
-- **页面工具，像油猴脚本一样共享。** 针对具体网站的工具直接返回干净的结构化数据。在约 700 条评论的 Hacker News 讨论页上，`get_thread` 只用约 8.4 万 token 返回全部 719 条带层级深度的评论（对比 Playwright MCP 约 39 万、Chrome DevTools MCP 约 20.2 万）；在 1 小时 YouTube 演讲页上，`get_transcript` 1 秒返回全部 1,162 行带时间戳的字幕（[对比测试](./docs/comparison.md#verified-token-benchmarks)，英文）。
+- **写一次，跨 Agent 复用。** 将经过测试的脚本包装为有名称、参数 Schema 和 URL 匹配规则的页面工具。探索 DOM、编写和调试脚本的时间与 Token 成本只需投入一次，即可由不同用户、Agent 和会话共同复用。[基于快照的实测](./docs/comparison.md#verified-token-benchmarks)中，特定工作流较 Playwright MCP 最高减少了 78% 的工具输出 Token。
 - **不挑 Agent，不挑浏览器。** 支持 MCP 的直接接入，不支持的通过命令行 Skill 接入；支持 Chrome、Edge、Firefox，不被厂商绑定，也不用换独立 AI 浏览器。
 - **你真实的、已登录的浏览器。** Agent 直接在你的标签页里、用你的登录状态工作，不用在无头浏览器里重新登录。
 - **为前端开发者打造。** 页面错误、Cookie、localStorage、截图，以及 Chrome DevTools Protocol，可获取网络响应体、做底层调试（[实战案例](./docs/cases.zh-CN.md)）。
@@ -35,14 +35,7 @@
    browser4agent
    ```
 
-   **Windows（WinGet）：**
-
-   ```powershell
-   winget install --id Mantou.Browser4Agent --exact
-   browser4agent
-   ```
-
-   也可以用 Scoop：
+   **Windows（Scoop）：**
 
    ```powershell
    scoop bucket add mantou132 https://github.com/mantou132/scoop-bucket
@@ -50,9 +43,11 @@
    browser4agent
    ```
 
+   也可以从 [GitHub Releases](https://github.com/mantou132/browser4agent/releases/latest) 下载对应平台的 Native Host，解压并运行。首次 [WinGet 提交](https://github.com/microsoft/winget-pkgs/pull/498583) 仍在审核中。
+
    > 二进制没有代码签名。在 macOS 上直接下载的版本如果被 Gatekeeper 拦截，先运行 `xattr -d com.apple.quarantine ./browser4agent`。
 
-3. 在向导中按需为检测到的 Agent 安装 **Skill** 或配置 **MCP**。
+3. 在向导中按需为检测到的 Agent 安装 **Skill** 或配置 **MCP**。保持浏览器打开，运行 `browser4agent --tool list_tabs` 验证连接。如果新的 MCP 或 Skill 没有出现在 Agent 中，重启或重新加载 Agent 会话。
 
 <details>
 <summary>手动安装与多浏览器切换说明</summary>
@@ -68,7 +63,7 @@
 
 ## 页面工具（Page Tools）
 
-页面工具是运行在当前标签页上下文中的站点专属能力。一个工具集可以包含某个网站或工作流的一组工具；只有当前标签页 URL 匹配工具声明的 `@pattern` 时，Agent 才会看到对应工具。
+页面工具是运行在当前标签页上下文中的站点专用脚本。只有当前标签页 URL 匹配工具声明的 `@pattern` 时，Agent 才能发现对应工具，不必读取所有已安装工具的 Schema。工具集将某个站点或工作流的相关工具组织在一起。可以浏览[工具集市场](https://browser4agent.xianqiao.wang/market)，也可以按[贡献指南](https://github.com/mantou132/browser4agent-toolsets#contribute)将自己反复使用的脚本封装为工具。
 
 ### 先试用一个页面工具
 
@@ -151,7 +146,8 @@ cargo run -- --setup skills
 Browser for AI Agent 仅为提供核心能力（MCP 浏览器自动化）而处理浏览器数据。根据用户请求，扩展可能访问标签页元数据、页面内容、Cookie、localStorage、页面错误、截图和工具集配置。数据只发送给本地的 Native Messaging Host 和用户配置的 MCP 客户端 / AI Agent。我们不会出售用户数据、不会用于广告或其他无关用途。请只连接你信任的 AI Agent，只安装你信任的工具集。
 
 - **没有任何统计或遥测。**
-- Native Host 不发起任何网络请求。它的本地日志（应用数据目录下的 `logs/browser4agent.YYYY-MM-DD.log`，按天滚动，保留最近 7 天）只记录连接事件，从不记录页面数据。
+- Native Host 定期下载公开工具集索引，以推荐匹配的工具集。索引在本地缓存，当前站点域名只在本机匹配，不会将标签页 URL 发送到市场。它的本地日志（应用数据目录下的 `logs/browser4agent.YYYY-MM-DD.log`，按天滚动，保留最近 7 天）记录诊断信息。
+- 较长的页面快照和工具返回值可能保存在本机应用数据目录的 `pages/` 下。下次保存时会清理超过 24 小时的文件，最多保留 50 个。
 - 扩展只会访问工具集市场（浏览、订阅、点赞、发布工具集）和你订阅的工具集 URL，且不携带 Cookie。访问市场时会附带一个安装时本地生成的匿名随机 ID，用于点赞和校验谁可以更新已发布的工具集；市场只保存它的 SHA-256 哈希，并且只针对你发布过的工具集。
 
 想为社区贡献页面工具？请查看[工具集贡献指南](https://github.com/mantou132/browser4agent-toolsets#contribute)。
