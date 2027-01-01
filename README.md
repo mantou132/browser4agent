@@ -15,7 +15,7 @@
 
 ## Why browser4agent
 
-- **Write once, reuse across agents.** A Page Tool wraps a tested script with a name, input schema and URL pattern. It returns structured results without making the agent rediscover the site's DOM each time. Our [snapshot-based benchmarks](./docs/comparison.md#verified-token-benchmarks) found up to 78% fewer output tokens than Playwright MCP on the tested workflows; equivalent custom scripts were not measured.
+- **Write once, reuse across agents.** A Page Tool wraps a tested script with a name, input schema and URL pattern. Share it to spread the one-time cost of exploring the DOM, writing and debugging scripts across users, agents and sessions, rather than spending time and tokens on that work again. Our [snapshot-based benchmarks](./docs/comparison.md#verified-token-benchmarks) measured up to 78% fewer tool-output tokens than Playwright MCP on selected workflows.
 - **Any agent, any browser.** Works with MCP clients out of the box and via the CLI Skill for agents without MCP; supports Chrome, Edge and Firefox with no vendor lock-in or separate AI browser.
 - **Your real, logged-in browser.** Agents work directly in your open tabs and existing sessions — no re-authenticating in a headless browser.
 - **Built for web developers.** Inspect page errors, cookies, localStorage and screenshots, with Chrome DevTools Protocol access for network bodies and low-level debugging ([case studies](./docs/cases.md)).
