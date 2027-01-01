@@ -10,8 +10,8 @@ People often ask how `browser4agent` differs from Playwright MCP, Chrome DevTool
 | **Agent support** | Any MCP client or CLI Skill (Claude Code, Codex, Cursor, Zed, etc.) | Any MCP client / CLI | Any MCP client | Claude only | Built-in assistant only |
 | **Browsers** | Chrome, Edge, Firefox | Chromium, Firefox, WebKit, Edge | Chrome / Chrome for Testing | Chrome only | Replaces your browser |
 | **Real logged-in sessions** | Yes (native extension) | Optional via Bridge extension (default isolated headless) | Optional via `--autoConnect` | Yes (native extension) | Requires migrating browser |
-| **Site-specific Page Tools** | **Yes** (community toolsets + WebMCP + companion Skills) | No (generic snapshots & clicks) | No (generic snapshots & DevTools) | Built-in shortcuts for a few apps | Built-in assistant only |
-| **Token cost on long pages** | **Low** (3–5× fewer tokens with page tools; see [benchmarks](#verified-token-benchmarks)) | High (full accessibility snapshots) | Medium–High (snapshots + large tool schema) | Managed by Claude | Managed by browser |
+| **Site-specific tools** | Community toolsets with a built-in market + WebMCP + companion Skills | [WebMCP + custom scripts](https://github.com/microsoft/playwright/blob/main/docs/src/getting-started-mcp.md#webmcp-tools) | [WebMCP + custom scripts](https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md#webmcp) | Vendor-specific | Vendor-specific |
+| **Token output in our snapshot-based tests** | Up to 78% less than Playwright with a matching page tool | Full snapshots in the tested workflow | Full snapshots in the tested workflow | Not measured | Not measured |
 
 ## vs. Playwright MCP
 
@@ -33,6 +33,10 @@ People often ask how `browser4agent` differs from Playwright MCP, Chrome DevTool
 - **Where AI browsers win:** Tight browser-level UI integration and enterprise managed rollouts if a team is willing to switch browsers.
 - **Where browser4agent wins:** You keep your existing Chrome, Edge, or Firefox profile, extensions, passwords, and habits — no browser migration and no cloud relay.
 
+## Why reuse a Page Tool?
+
+A browser agent that can run JavaScript can implement the same extraction or interaction logic. Browser4Agent's distinction is packaging the tested script as a named, URL-matched tool with an input schema, so other sessions, agents and users can discover and reuse it without writing it again. Site changes may still require maintaining the toolset.
+
 ## Rule of Thumb
 
 - Writing cross-browser automated tests → **Playwright MCP**
@@ -41,6 +45,8 @@ People often ask how `browser4agent` differs from Playwright MCP, Chrome DevTool
 
 ## Verified Token Benchmarks
 What an agent gets when it reads a page generically (`read_tab`, screenshots, or another browser MCP server's snapshot) versus calling a page tool from [browser4agent-toolsets](https://github.com/mantou132/browser4agent-toolsets).
+
+These numbers compare the particular snapshot-based workflows below, not equivalent custom scripts or newer native browser agents. They do not measure the cost of developing a Page Tool.
 
 Token counts use OpenAI's `o200k_base` tokenizer as a proxy; Claude's counts are typically higher, especially on code. Every number is the text the tool returns to the model, summed over all calls a task needs (including opening the tab and retried errors), and excludes tool definitions.
 
@@ -120,5 +126,5 @@ For the same content, the whole thread, `get_thread` is 29% smaller than the pag
 ### Takeaways
 
 - The biggest wins are pages where generic reading **cannot** reach the data: transcripts that load on demand, canvas-rendered editors like Google Docs and Sheets.
-- Against other browser MCP servers, a matching page tool cuts tokens by roughly 3–5× on long pages. Without one, `read_tab` is still the smallest of the three, but only by 8–37%.
+- Against the measured snapshot workflows, matching page tools used 73–78% fewer output tokens than Playwright on the tested HN and GitHub tasks. Without one, `read_tab` was still the smallest of the three in these tests, but the difference was much smaller.
 - Long pages no longer flood the context on the first read: `read_tab` hands back a file path, so discovering page tools stays cheap.
