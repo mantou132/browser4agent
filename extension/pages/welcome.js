@@ -160,8 +160,12 @@ class AgentWelcomePageElement extends GemElement {
       name: 'Windows',
       type: 'windows',
       platformKey: 'win',
-      description: t('installWithWinget'),
-      command: ['winget install --id Mantou.Browser4Agent --exact', 'browser4agent'].join('\n'),
+      description: t('installWithScoop'),
+      command: [
+        'scoop bucket add mantou132 https://github.com/mantou132/scoop-bucket',
+        'scoop install browser4agent',
+        'browser4agent',
+      ].join('\n'),
       downloads: [
         { label: 'x86_64', url: `${DOWNLOAD_URL}/browser4agent-x86_64-pc-windows-msvc.zip` },
         { label: 'ARM64', url: `${DOWNLOAD_URL}/browser4agent-aarch64-pc-windows-msvc.zip` },
