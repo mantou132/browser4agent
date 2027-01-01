@@ -35,7 +35,7 @@ People often ask how `browser4agent` differs from Playwright MCP, Chrome DevTool
 
 ## Why reuse a Page Tool?
 
-A browser agent that can run JavaScript can implement the same extraction or interaction logic. Browser4Agent's distinction is packaging the tested script as a named, URL-matched tool with an input schema, so other sessions, agents and users can discover and reuse it without writing it again. Site changes may still require maintaining the toolset.
+A browser agent that can run JavaScript may reproduce the same result, but writing the script during each task has a cost: exploring the DOM, generating code and debugging retries all take model turns, time and tokens. Page Tools package that work as a tested, named, URL-matched tool with an input schema, spreading the one-time development cost across users, agents and sessions. Site changes may still require maintaining the toolset.
 
 ## Rule of Thumb
 
@@ -46,7 +46,7 @@ A browser agent that can run JavaScript can implement the same extraction or int
 ## Verified Token Benchmarks
 What an agent gets when it reads a page generically (`read_tab`, screenshots, or another browser MCP server's snapshot) versus calling a page tool from [browser4agent-toolsets](https://github.com/mantou132/browser4agent-toolsets).
 
-These numbers compare the particular snapshot-based workflows below, not equivalent custom scripts or newer native browser agents. They do not measure the cost of developing a Page Tool.
+The numbers below measure tool-output tokens for specific snapshot-based workflows, not total task cost. They exclude the tokens and time spent finding, writing and debugging scripts. Comparing an already-written equivalent script with a Page Tool would measure execution, not the work of an agent generating that script per task.
 
 Token counts use OpenAI's `o200k_base` tokenizer as a proxy; Claude's counts are typically higher, especially on code. Every number is the text the tool returns to the model, summed over all calls a task needs (including opening the tab and retried errors), and excludes tool definitions.
 
