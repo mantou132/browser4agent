@@ -7,7 +7,7 @@
 [![Firefox Add-ons](https://img.shields.io/badge/Firefox%20Add--ons-install-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/firefox/addon/browser4agent@xianqiao.wang)
 [![GitHub Release](https://img.shields.io/github/v/release/mantou132/browser4agent?style=for-the-badge&logo=github&color=181717)](https://github.com/mantou132/browser4agent/releases/latest)
 
-**为任何 AI Agent 提供可复用的浏览器工具。** Claude Code、Codex、Cursor、VS Code、Zed、Antigravity 通过 MCP 或命令行 Skill 直接连接你真实的 Chrome、Edge、Firefox 标签页。把站点专用脚本变成 Page Tools——AI 时代的油猴脚本。
+**让任何 AI Agent 操作你的真实浏览器。** Claude Code、Codex、Cursor、VS Code、Zed、Antigravity 通过本地 MCP 或命令行 Skill，在你已登录的 Chrome、Edge、Firefox 标签页中打开网页、点击、填表、读取内容和执行脚本。将重复的工作流封装成可复用的 Page Tools——AI 时代的油猴脚本。
 
 ![Claude Code 通过 browser4agent 操控浏览器](./docs/preview.png)
 
