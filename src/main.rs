@@ -31,7 +31,7 @@ enum LaunchMode {
     /// extension id.
     Browser,
     /// `None` prompts interactively; `Some` comes from `--setup`.
-    Setup(Option<SetupChoice>),
+    Setup(Option<SetupChoice>, bool),
 }
 
 fn looks_like_browser_launch(args: &[OsString]) -> bool {
@@ -66,13 +66,13 @@ fn detect_launch_mode() -> Result<LaunchMode> {
         return Ok(if !parsed.help
             && let Some(choice) = parsed.setup
         {
-            LaunchMode::Setup(Some(choice))
+            LaunchMode::Setup(Some(choice), parsed.flatpak)
         } else {
             LaunchMode::Cli(parsed)
         });
     }
 
-    Ok(LaunchMode::Setup(None))
+    Ok(LaunchMode::Setup(None, false))
 }
 
 #[derive(Clone, Copy, Debug, clap::ValueEnum)]
@@ -99,7 +99,7 @@ fn choose_setup_target() -> Result<SetupChoice> {
     Ok(choices[index].1)
 }
 
-fn run_setup(choice: Option<SetupChoice>) -> Result<()> {
+fn run_setup(choice: Option<SetupChoice>, flatpak: bool) -> Result<()> {
     native_message_setup::install_native_message_host(
         "browser4agent",
         "Browser for AI Agent",
@@ -109,6 +109,7 @@ fn run_setup(choice: Option<SetupChoice>) -> Result<()> {
             "kgofhkkibnooojbchfppjblmajdcboib",
         ],
         &["browser4agent@xianqiao.wang"],
+        flatpak,
     )?;
 
     let choice = match choice {
@@ -191,7 +192,7 @@ async fn main() -> Result<()> {
     match detect_launch_mode()? {
         LaunchMode::Cli(args) => cli::run(args).await?,
         LaunchMode::Browser => native_host::run().await?,
-        LaunchMode::Setup(choice) => run_setup(choice)?,
+        LaunchMode::Setup(choice, flatpak) => run_setup(choice, flatpak)?,
     }
     Ok(())
 }
