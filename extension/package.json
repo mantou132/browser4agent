@@ -17,7 +17,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.0",
     "@types/chrome": "^0.1.42",
-    "extension": "^3.16.0",
+    "extension": "^4.6.0",
     "postcss": "^8.5.14",
     "swc-plugin-gem": "^0.3.2",
     "tailwindcss": "^4.3.0",

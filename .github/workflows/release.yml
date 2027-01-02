@@ -139,18 +139,18 @@ jobs:
 
       - name: Rename zips
         run: |
-          mv extension/dist/chrome/*.zip extension/dist/chrome/extension-chrome.zip
-          mv extension/dist/firefox/*.zip extension/dist/firefox/extension-firefox.zip
+          mv extension/dist/*-chrome.zip extension/dist/extension-chrome.zip
+          mv extension/dist/*-firefox.zip extension/dist/extension-firefox.zip
 
       - uses: actions/upload-artifact@v4
         with:
           name: extension-chrome-zip
-          path: extension/dist/chrome/*.zip
+          path: extension/dist/extension-chrome.zip
 
       - uses: actions/upload-artifact@v4
         with:
           name: extension-firefox-zip
-          path: extension/dist/firefox/*.zip
+          path: extension/dist/extension-firefox.zip
 
   deploy-worker:
     needs: [changes]
@@ -183,7 +183,7 @@ jobs:
           path: artifacts
           merge-multiple: true
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3.0.6
         with:
           draft: false
           generate_release_notes: true
