@@ -183,7 +183,7 @@ jobs:
           path: artifacts
           merge-multiple: true
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3.0.6
         with:
           draft: false
           generate_release_notes: true

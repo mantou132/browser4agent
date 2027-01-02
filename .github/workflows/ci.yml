@@ -69,4 +69,8 @@ jobs:
       - name: Build website
         run: pnpm --dir site run build
 
-      - run: cd extension && npx extension build --browser chrome,firefox
+      - run: |
+          cd extension
+          npx extension build --browser chrome,firefox --zip
+          test -s dist/chrome/*.zip
+          test -s dist/firefox/*.zip

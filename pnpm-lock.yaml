@@ -64,8 +64,8 @@ importers:
         specifier: ^8.5.14
         version: 8.5.14
       swc-plugin-gem:
-        specifier: ^0.3.2
-        version: 0.3.2
+        specifier: 0.1.21
+        version: 0.1.21
       tailwindcss:
         specifier: ^4.3.0
         version: 4.3.0(patch_hash=3ca51868dda3a67e24cb085a2743934040e76ca2caa3ee5eb7b0095bf136f882)
@@ -2849,11 +2849,11 @@ packages:
     resolution: {integrity: sha512-2uCs/LZ9us+AktdzYJM8OcxQ8qnPS1kpaO7syGT/MgO+6Qr1Ybl+TqPq+97u7PHqmmMlye5ZkoyXONy5mjjAbw==}
     engines: {node: '>=18'}
 
+  swc-plugin-gem@0.1.21:
+    resolution: {integrity: sha512-2csOC5N8vsdEKoHVtg7t7vaIj1uxpj4cAEy22p19g/4HejWYy1W3Ldm6OwI57jgykAKxM74J80SM9TrTfPBbeg==}
+
   swc-plugin-gem@0.3.1-beta:
     resolution: {integrity: sha512-vNAFVWlxVoGNhU28wozgjs/48goplcrxRUYx31VUdq82qQyFE90tugfrA/yZB0y8bYZKfT8ODjW3OV77nAhNSg==}
-
-  swc-plugin-gem@0.3.2:
-    resolution: {integrity: sha512-LuW1eollmQ6N2C71K6GYDVxO6qSy++cdB358GzAuO1vugZNslDCQ6z0Ya/u69XnfRdKLtJppe27KbVI6Zb1mqw==}
 
   tailwindcss@4.3.0:
     resolution: {integrity: sha512-y6nxMGB1nMW9R6k96e5gdIFzcfL/gTJRNaqGes1YvkLnPVXzWgbqFF2yLC0T8G774n24cx3Pe8XrKoniCOAH+Q==}
@@ -5778,9 +5778,9 @@ snapshots:
     transitivePeerDependencies:
       - '@typescript-eslint/types'
 
-  swc-plugin-gem@0.3.1-beta: {}
+  swc-plugin-gem@0.1.21: {}
 
-  swc-plugin-gem@0.3.2: {}
+  swc-plugin-gem@0.3.1-beta: {}
 
   tailwindcss@4.3.0(patch_hash=3ca51868dda3a67e24cb085a2743934040e76ca2caa3ee5eb7b0095bf136f882): {}
 

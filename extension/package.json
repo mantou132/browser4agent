@@ -19,7 +19,7 @@
     "@types/chrome": "^0.1.42",
     "extension": "^3.16.0",
     "postcss": "^8.5.14",
-    "swc-plugin-gem": "^0.3.2",
+    "swc-plugin-gem": "0.1.21",
     "tailwindcss": "^4.3.0",
     "toolset-parser": "workspace:*"
   }
