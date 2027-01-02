@@ -61,6 +61,10 @@ pub(crate) struct CliArgs {
     #[arg(long, value_enum, value_name = "TARGET", conflicts_with_all = ["tool", "input", "stdin", "install_toolset", "subscribe_toolset"])]
     pub(crate) setup: Option<SetupChoice>,
 
+    /// Install the Native Host in existing Flatpak browser directories (Linux only).
+    #[arg(long, requires = "setup")]
+    pub(crate) flatpak: bool,
+
     /// Install or update a local private toolset file (.json, .js, .ts) in the
     /// active browser extension without publishing to the market.
     #[arg(long, value_name = "PATH", conflicts_with_all = ["tool", "input", "stdin", "setup", "subscribe_toolset"])]

@@ -50,6 +50,19 @@
 3. 在向导中按需为检测到的 Agent 安装 **Skill** 或配置 **MCP**。保持浏览器打开，运行 `browser4agent --tool list_tabs` 验证连接。如果新的 MCP 或 Skill 没有出现在 Agent 中，重启或重新加载 Agent 会话。
 
 <details>
+<summary>Flatpak 浏览器（Linux，实验性支持）</summary>
+
+先打开一次 Flatpak 浏览器，再执行：
+
+```sh
+browser4agent --setup none --flatpak
+```
+
+这会将 Native Host 可执行文件和清单安装到已存在的 Flatpak 浏览器目录（Chrome、Chromium、Edge、Brave、Vivaldi、Firefox），不改变沙箱权限。重启浏览器后运行 `browser4agent --tool list_tabs` 验证连接。沙箱须共享宿主机网络且运行时兼容；若 Firefox 已配置系统 Native Messaging Proxy，则使用普通安装方式。升级 B4A 后重新执行此命令。
+
+</details>
+
+<details>
 <summary>手动安装与多浏览器切换说明</summary>
 
 不想走商店的话，到 [latest release](https://github.com/mantou132/browser4agent/releases/latest) 下载 `extension-chrome.zip` 或 `extension-firefox.zip`，解压后加载未打包扩展：

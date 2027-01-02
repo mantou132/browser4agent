@@ -50,6 +50,19 @@ See [How browser4agent compares](./docs/comparison.md) for a side-by-side breakd
 3. In the setup prompt, optionally configure MCP or install the CLI Skill for your agent. Keep the browser open, then run `browser4agent --tool list_tabs` to verify the connection. Restart or reload your agent session if its new MCP server or Skill does not appear.
 
 <details>
+<summary>Flatpak browsers (Linux, experimental)</summary>
+
+Open the Flatpak browser once, then run:
+
+```sh
+browser4agent --setup none --flatpak
+```
+
+This copies the Native Host binary and registers its manifest in supported existing Flatpak app directories (Chrome, Chromium, Edge, Brave, Vivaldi, Firefox). No sandbox permissions are changed. Restart the browser and run `browser4agent --tool list_tabs`. The sandbox must share the host network and have a compatible runtime; Firefox configured to use a system Native Messaging Proxy instead uses the normal host setup. Rerun this command after upgrading the binary.
+
+</details>
+
+<details>
 <summary>Manual extension install and multi-browser notes</summary>
 
 Prefer not to use a store? Download `extension-chrome.zip` or `extension-firefox.zip` from the [latest release](https://github.com/mantou132/browser4agent/releases/latest), unzip, then load it unpacked:
