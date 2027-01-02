@@ -71,11 +71,11 @@ fn get_native_message_dir(browser: Browser) -> Option<PathBuf> {
 }
 
 #[cfg(windows)]
-fn write_registry(name: &str, browser: Browser, manifest_path: &Path) -> Result<()> {
+fn write_registry(name: &str, firefox: bool, manifest_path: &Path) -> Result<()> {
     use winreg::{RegKey, enums::*};
 
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-    let key_path = if browser.is_firefox() {
+    let key_path = if firefox {
         format!("SOFTWARE\\Mozilla\\NativeMessagingHosts\\{}", name)
     } else {
         format!("SOFTWARE\\Google\\Chrome\\NativeMessagingHosts\\{}", name)
@@ -97,8 +97,14 @@ fn write_registry(name: &str, browser: Browser, manifest_path: &Path) -> Result<
 }
 
 #[cfg(not(windows))]
-fn write_registry(_name: &str, _browser: Browser, _manifest_path: &Path) -> Result<()> {
+fn write_registry(_name: &str, _firefox: bool, _manifest_path: &Path) -> Result<()> {
     Ok(())
+}
+
+struct Target {
+    dir: PathBuf,
+    exe: PathBuf,
+    firefox: bool,
 }
 
 /// Install native messaging host manifests for all supported browsers.
@@ -109,159 +115,98 @@ pub fn install_native_message_host(
     firefox_extension_ids: &[&str],
     flatpak: bool,
 ) -> Result<()> {
-    let exe_path = std::env::current_exe().context("Failed to resolve Native Host executable")?;
-    if flatpak {
+    let exe = std::env::current_exe().context("Failed to resolve Native Host executable")?;
+    let targets: Vec<Target> = if flatpak {
         #[cfg(target_os = "linux")]
-        return install_flatpak_hosts(
-            name,
-            description,
-            chrome_extension_ids,
-            firefox_extension_ids,
-            &exe_path,
-        );
+        {
+            flatpak_targets(name, &exe)?
+        }
         #[cfg(not(target_os = "linux"))]
         anyhow::bail!("--flatpak is only supported on Linux");
-    }
+    } else {
+        Browser::iter()
+            .filter_map(|browser| {
+                Some(Target {
+                    dir: get_native_message_dir(browser)?,
+                    exe: exe.clone(),
+                    firefox: browser.is_firefox(),
+                })
+            })
+            .collect()
+    };
 
-    for browser in Browser::iter() {
-        let Some(dir) = get_native_message_dir(browser) else {
-            println!("Skipping {browser} - cannot determine manifest directory");
-            continue;
-        };
+    let origins: Vec<_> = chrome_extension_ids
+        .iter()
+        .map(|id| format!("chrome-extension://{id}/"))
+        .collect();
 
-        let manifest_path = write_manifest(
-            &dir,
-            &exe_path,
-            name,
-            description,
-            browser.is_firefox(),
-            chrome_extension_ids,
-            firefox_extension_ids,
-        )?;
-        println!("Wrote manifest for {browser}: {}", manifest_path.display());
+    for Target { dir, exe, firefox } in targets {
+        fs::create_dir_all(&dir)
+            .with_context(|| format!("Failed to create directory: {}", dir.display()))?;
 
-        write_registry(name, browser, &manifest_path)?;
+        let mut manifest = json!({
+            "name": name,
+            "description": description,
+            "path": exe.to_string_lossy(),
+            "type": "stdio"
+        });
+        if firefox && !firefox_extension_ids.is_empty() {
+            manifest["allowed_extensions"] = json!(firefox_extension_ids);
+        } else if !firefox && !origins.is_empty() {
+            manifest["allowed_origins"] = json!(origins);
+        }
+
+        let path = dir.join(format!("{name}.json"));
+        fs::write(&path, serde_json::to_string_pretty(&manifest)?)
+            .with_context(|| format!("Failed to write manifest: {}", path.display()))?;
+        println!("Wrote manifest: {}", path.display());
+        write_registry(name, firefox, &path)?;
     }
 
     println!("\nNative messaging host installed successfully!\n");
-
     Ok(())
 }
 
-fn write_manifest(
-    dir: &Path,
-    exe: &Path,
-    name: &str,
-    description: &str,
-    firefox: bool,
-    chrome_extension_ids: &[&str],
-    firefox_extension_ids: &[&str],
-) -> Result<PathBuf> {
-    fs::create_dir_all(dir)
-        .with_context(|| format!("Failed to create directory: {}", dir.display()))?;
-    let mut manifest = json!({
-        "name": name,
-        "description": description,
-        "path": exe.to_string_lossy(),
-        "type": "stdio"
-    });
-    if firefox {
-        if !firefox_extension_ids.is_empty() {
-            manifest["allowed_extensions"] = json!(firefox_extension_ids);
-        }
-    } else if !chrome_extension_ids.is_empty() {
-        let origins: Vec<String> = chrome_extension_ids
-            .iter()
-            .map(|id| format!("chrome-extension://{id}/"))
-            .collect();
-        manifest["allowed_origins"] = json!(origins);
-    }
-    let manifest_path = dir.join(format!("{name}.json"));
-    fs::write(&manifest_path, serde_json::to_string_pretty(&manifest)?)
-        .with_context(|| format!("Failed to write manifest: {}", manifest_path.display()))?;
-    Ok(manifest_path)
-}
-
 #[cfg(target_os = "linux")]
-fn install_flatpak_hosts(
-    name: &str,
-    description: &str,
-    chrome_extension_ids: &[&str],
-    firefox_extension_ids: &[&str],
-    exe: &Path,
-) -> Result<()> {
-    // XDG_CONFIG_HOME and XDG_DATA_HOME in each sandbox point to these
-    // per-app directories. Never grant additional Flatpak permissions.
+fn flatpak_targets(name: &str, exe: &Path) -> Result<Vec<Target>> {
+    // Flatpak maps XDG_CONFIG_HOME and XDG_DATA_HOME to per-app directories.
     let root = dirs::home_dir()
         .context("Failed to resolve home directory")?
         .join(".var/app");
-    let browsers: &[(&str, &[&str], bool)] = &[
-        (
-            "com.google.Chrome",
-            &["config/google-chrome/NativeMessagingHosts"],
-            false,
-        ),
-        (
-            "org.chromium.Chromium",
-            &["config/chromium/NativeMessagingHosts"],
-            false,
-        ),
-        (
-            "com.microsoft.Edge",
-            &["config/microsoft-edge/NativeMessagingHosts"],
-            false,
-        ),
-        (
-            "com.brave.Browser",
-            &["config/BraveSoftware/Brave-Browser/NativeMessagingHosts"],
-            false,
-        ),
-        (
-            "com.vivaldi.Vivaldi",
-            &["config/vivaldi/NativeMessagingHosts"],
-            false,
-        ),
-        (
-            "org.mozilla.firefox",
-            &[
-                ".mozilla/native-messaging-hosts",
-                "config/mozilla/native-messaging-hosts",
-            ],
-            true,
-        ),
+    let browsers = [
+        ("com.google.Chrome", Some("google-chrome")),
+        ("org.chromium.Chromium", Some("chromium")),
+        ("com.microsoft.Edge", Some("microsoft-edge")),
+        ("com.brave.Browser", Some("BraveSoftware/Brave-Browser")),
+        ("com.vivaldi.Vivaldi", Some("vivaldi")),
+        ("org.mozilla.firefox", None),
     ];
-    let mut installed = 0;
-    for &(app_id, manifests, firefox) in browsers {
+    let mut targets = Vec::new();
+    for (app_id, profile) in browsers {
         let app = root.join(app_id);
         if !app.is_dir() {
             continue;
         }
         let bin = app.join("data").join(name).join("bin").join(name);
         copy_executable(exe, &bin)?;
-        for relative in manifests {
-            let manifest_path = write_manifest(
-                &app.join(relative),
-                &bin,
-                name,
-                description,
-                firefox,
-                chrome_extension_ids,
-                firefox_extension_ids,
-            )?;
-            println!("Wrote manifest for {app_id}: {}", manifest_path.display());
-        }
-        installed += 1;
+        let dirs = match profile {
+            Some(profile) => vec![app.join("config").join(profile).join("NativeMessagingHosts")],
+            None => vec![
+                app.join(".mozilla/native-messaging-hosts"),
+                app.join("config/mozilla/native-messaging-hosts"),
+            ],
+        };
+        targets.extend(dirs.into_iter().map(|dir| Target {
+            dir,
+            exe: bin.clone(),
+            firefox: profile.is_none(),
+        }));
     }
     anyhow::ensure!(
-        installed > 0,
+        !targets.is_empty(),
         "No supported Flatpak browser directory found. Open the browser once and run setup again."
     );
-    println!(
-        "
-Flatpak Native Host installed for {installed} browser(s). Restart the browser to reconnect.
-"
-    );
-    Ok(())
+    Ok(targets)
 }
 
 #[cfg(target_os = "linux")]
